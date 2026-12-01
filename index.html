@@ -80,7 +80,7 @@
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Transaksi</label>
-              <select id="jenis" required class="w-full px-3 py-2 bg-sky-50/60 border border-sky-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400">
+              <select id="jenis" onchange="toggleNamaBarangInput()" required class="w-full px-3 py-2 bg-sky-50/60 border border-sky-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400">
                 <option value="Pemasukan" class="text-emerald-600">➕ Pemasukan (Stok Bertambah)</option>
                 <option value="Pengambilan" class="text-amber-600">➖ Pengambilan (Stok Berkurang)</option>
               </select>
@@ -90,11 +90,26 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Sparepart</label>
-              <input type="text" id="namaBarang" list="listBarang" placeholder="Contoh: Baterai Lithium 3.6V" required class="w-full px-3 py-2 bg-sky-50/60 border border-sky-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
-              <datalist id="listBarang"></datalist>
+              
+              <!-- Mode Pemasukan: Input Teks + Autocomplete -->
+              <div id="wrapInputText">
+                <input type="text" id="namaBarangText" list="listBarang" placeholder="Ketik atau pilih sparepart..." required class="w-full px-3 py-2 bg-sky-50/60 border border-sky-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+                <datalist id="listBarang"></datalist>
+              </div>
+
+              <!-- Mode Pengambilan: Dropdown List dari Stok Tersedia -->
+              <div id="wrapInputSelect" class="hidden">
+                <select id="namaBarangSelect" onchange="updateMaxQtyHint()" class="w-full px-3 py-2 bg-amber-50/60 border border-amber-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                  <option value="">-- Pilih Sparepart yang Diambil --</option>
+                </select>
+              </div>
             </div>
+
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah (Qty)</label>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-semibold text-slate-600">Jumlah (Qty)</label>
+                <span id="sisaStokHint" class="text-[11px] font-bold text-sky-600 hidden"></span>
+              </div>
               <input type="number" id="jumlah" min="1" placeholder="0" required class="w-full px-3 py-2 bg-sky-50/60 border border-sky-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
             </div>
           </div>
@@ -199,9 +214,50 @@
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxkOk2w5pE46pvzQlupTtvgp5_f7w3Da6dDM3fjEKm23yahJ7-sphiS1uKJD2qZEd9D/exec';
 
     let allTransactions = [];
+    let currentStockList = [];
     let compressedBase64 = '';
 
     document.getElementById('tanggal').valueAsDate = new Date();
+
+    // Ubah tampilan input Nama Barang sesuai Jenis Transaksi
+    function toggleNamaBarangInput() {
+      const jenis = document.getElementById('jenis').value;
+      const wrapText = document.getElementById('wrapInputText');
+      const wrapSelect = document.getElementById('wrapInputSelect');
+      const inputText = document.getElementById('namaBarangText');
+      const inputSelect = document.getElementById('namaBarangSelect');
+      const hint = document.getElementById('sisaStokHint');
+
+      if (jenis === 'Pengambilan') {
+        wrapText.classList.add('hidden');
+        wrapSelect.classList.remove('hidden');
+        inputText.required = false;
+        inputSelect.required = true;
+        updateMaxQtyHint();
+      } else {
+        wrapSelect.classList.add('hidden');
+        wrapText.classList.remove('hidden');
+        inputSelect.required = false;
+        inputText.required = true;
+        hint.classList.add('hidden');
+      }
+    }
+
+    // Tampilkan info sisa stok saat memilih item di dropdown Pengambilan
+    function updateMaxQtyHint() {
+      const selectedNama = document.getElementById('namaBarangSelect').value;
+      const hint = document.getElementById('sisaStokHint');
+      if (!selectedNama) {
+        hint.classList.add('hidden');
+        return;
+      }
+      const found = currentStockList.find(s => s.nama === selectedNama);
+      if (found) {
+        hint.innerText = `Tersedia: ${found.sisa}`;
+        hint.className = `text-[11px] font-bold ${found.sisa > 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+        hint.classList.remove('hidden');
+      }
+    }
 
     function switchTab(tab) {
       const isTrans = tab === 'transaksi';
@@ -316,20 +372,29 @@
         }
       });
 
-      const stockList = Object.values(stockMap);
+      currentStockList = Object.values(stockMap).sort((a, b) => a.nama.localeCompare(b.nama));
 
-      document.getElementById('statTotalItem').innerText = stockList.length;
+      document.getElementById('statTotalItem').innerText = currentStockList.length;
       document.getElementById('statTotalMasuk').innerText = totalMasuk;
       document.getElementById('statTotalKeluar').innerText = totalKeluar;
 
+      // Isi Datalist untuk mode Pemasukan
       const datalist = document.getElementById('listBarang');
-      datalist.innerHTML = stockList.map(s => `<option value="${s.nama}">`).join('');
+      datalist.innerHTML = currentStockList.map(s => `<option value="${s.nama}">`).join('');
 
+      // Isi Dropdown Select untuk mode Pengambilan
+      const selectEl = document.getElementById('namaBarangSelect');
+      const prevSelected = selectEl.value;
+      selectEl.innerHTML = `<option value="">-- Pilih Sparepart yang Diambil --</option>` +
+        currentStockList.map(s => `<option value="${s.nama}">${s.nama} (Sisa: ${s.sisa})</option>`).join('');
+      if (prevSelected) selectEl.value = prevSelected;
+
+      // Render Tabel Laporan Stok
       const tbody = document.getElementById('stockTableBody');
-      if (stockList.length === 0) {
+      if (currentStockList.length === 0) {
         tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-400">Belum ada data stok</td></tr>`;
       } else {
-        tbody.innerHTML = stockList.map(s => `
+        tbody.innerHTML = currentStockList.map(s => `
           <tr class="hover:bg-sky-50/70">
             <td class="p-2.5 font-semibold text-slate-700">${s.nama}</td>
             <td class="p-2.5 text-center text-emerald-600 font-medium">+${s.masuk}</td>
@@ -360,7 +425,7 @@
         return;
       }
 
-      container.innerHTML = filtered.map((item, idx) => {
+      container.innerHTML = filtered.map(item => {
         const isMasuk = item['Jenis Transaksi'] === 'Pemasukan';
         const tgl = item['Tanggal'] ? String(item['Tanggal']).substring(0, 10) : '-';
         const foto = item['Foto URL'];
@@ -396,16 +461,26 @@
       }).join('');
     }
 
-    // Simpan / Update Data (Anti-CORS dengan text/plain & redirect: follow)
+    // Simpan / Update Data
     document.getElementById('inventoryForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       const rowIndex = document.getElementById('rowIndex').value;
+      const jenis = document.getElementById('jenis').value;
+      const namaBarang = jenis === 'Pengambilan'
+        ? document.getElementById('namaBarangSelect').value
+        : document.getElementById('namaBarangText').value;
+
+      if (!namaBarang) {
+        alert('Harap pilih atau isi nama sparepart terlebih dahulu.');
+        return;
+      }
+
       const payload = {
         action: rowIndex ? 'update' : 'create',
         rowIndex: rowIndex,
         tanggal: document.getElementById('tanggal').value,
-        namaBarang: document.getElementById('namaBarang').value,
-        jenis: document.getElementById('jenis').value,
+        namaBarang: namaBarang.trim(),
+        jenis: jenis,
         jumlah: document.getElementById('jumlah').value,
         keterangan: document.getElementById('keterangan').value,
         existingPhotoUrl: document.getElementById('existingPhotoUrl').value,
@@ -436,7 +511,7 @@
       }
     });
 
-    // Mode Edit (Aman terhadap karakter kutip pada keterangan)
+    // Mode Edit
     function prepareEdit(rowIndex) {
       const item = allTransactions.find(t => t.rowIndex === rowIndex);
       if (!item) return;
@@ -448,8 +523,16 @@
 
       document.getElementById('rowIndex').value = item.rowIndex;
       document.getElementById('tanggal').value = String(item['Tanggal']).substring(0, 10);
-      document.getElementById('namaBarang').value = item['Nama Barang'];
       document.getElementById('jenis').value = item['Jenis Transaksi'];
+      toggleNamaBarangInput();
+
+      if (item['Jenis Transaksi'] === 'Pengambilan') {
+        document.getElementById('namaBarangSelect').value = item['Nama Barang'];
+        updateMaxQtyHint();
+      } else {
+        document.getElementById('namaBarangText').value = item['Nama Barang'];
+      }
+
       document.getElementById('jumlah').value = item['Jumlah'];
       document.getElementById('keterangan').value = item['Keterangan'] || '';
       document.getElementById('existingPhotoUrl').value = item['Foto URL'] || '';
@@ -495,6 +578,7 @@
       document.getElementById('rowIndex').value = '';
       document.getElementById('existingPhotoUrl').value = '';
       compressedBase64 = '';
+      toggleNamaBarangInput();
       document.getElementById('previewImg').classList.add('hidden');
       document.getElementById('compressInfo').classList.add('hidden');
       document.getElementById('photoLabel').innerText = 'Pilih atau Ambil Foto';
@@ -516,21 +600,7 @@
 
       if (type === 'stok') {
         csvContent += "Nama Sparepart,Total Masuk,Total Keluar,Sisa Stok\n";
-        const stockMap = {};
-        allTransactions.forEach(item => {
-          const nama = (item['Nama Barang'] || '').trim();
-          const qty = Number(item['Jumlah']) || 0;
-          if (!nama) return;
-          if (!stockMap[nama]) stockMap[nama] = { nama, masuk: 0, keluar: 0, sisa: 0 };
-          if (item['Jenis Transaksi'] === 'Pemasukan') {
-            stockMap[nama].masuk += qty;
-            stockMap[nama].sisa += qty;
-          } else {
-            stockMap[nama].keluar += qty;
-            stockMap[nama].sisa -= qty;
-          }
-        });
-        Object.values(stockMap).forEach(s => {
+        currentStockList.forEach(s => {
           csvContent += `"${s.nama}",${s.masuk},${s.keluar},${s.sisa}\n`;
         });
       } else {
