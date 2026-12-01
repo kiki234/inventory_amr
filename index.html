@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>INVENTORI SPAREPART TIM AMR</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+  <style>
+    body { background-color: #f0f9ff; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    .material-card { background: #ffffff; border-radius: 16px; box-shadow: 0 4px 15px rgba(2, 132, 199, 0.08); }
+    .loader { border-top-color: #0284c7; animation: spinner 0.8s linear infinite; }
+    @keyframes spinner { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="text-slate-800 pb-24">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-sky-500 to-cyan-500 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="material-icons-round text-3xl">inventory_2</span>
+        <div>
+          <h1 class="font-bold text-base sm:text-lg leading-tight tracking-wide">INVENTORI SPAREPART TIM AMR</h1>
+          <p class="text-xs text-sky-100">Manajemen Stok & Logistik Lapangan</p>
+        </div>
+      </div>
+      <button onclick="fetchData()" class="p-2 bg-white/20 hover:bg-white/30 rounded-full transition" title="Refresh Data">
+        <span class="material-icons-round text-xl block">refresh</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="fixed inset-0 bg-sky-950/40 backdrop-blur-xs z-50 hidden flex-col items-center justify-center text-white">
+    <div class="loader ease-linear rounded-full border-4 border-t-4 border-sky-100 h-12 w-12 mb-3"></div>
+    <p id="loadingText" class="font-medium text-sm">Memproses data...</p>
+  </div>
+
+  <!-- Main Container -->
+  <main class="max-w-4xl mx-auto px-4 pt-5">
+
+    <!-- Ringkasan Stok (Kartu Atas) -->
+    <div class="grid grid-cols-3 gap-3 mb-5">
+      <div class="material-card p-3 border-l-4 border-sky-500">
+        <p class="text-[11px] text-slate-500 font-semibold uppercase">Total Item</p>
+        <p id="statTotalItem" class="text-xl font-bold text-sky-700 mt-1">0</p>
+      </div>
+      <div class="material-card p-3 border-l-4 border-emerald-500">
+        <p class="text-[11px] text-slate-500 font-semibold uppercase">Total Masuk</p>
+        <p id="statTotalMasuk" class="text-xl font-bold text-emerald-600 mt-1">0</p>
+      </div>
+      <div class="material-card p-3 border-l-4 border-amber-500">
+        <p class="text-[11px] text-slate-500 font-semibold uppercase">Total Keluar</p>
+        <p id="statTotalKeluar" class="text-xl font-bold text-amber-600 mt-1">0</p>
+      </div>
+    </div>
+
+    <!-- MENU 1: TRANSAKSI & INPUT -->
+    <section id="tabTransaksi" class="space-y-5">
+      <!-- Form Input / Edit -->
+      <div class="material-card p-5">
+        <div class="flex items-center justify-between mb-4 border-b border-sky-100 pb-2">
+          <h2 id="formTitle" class="font-bold text-sky-700 flex items-center gap-1.5">
+            <span class="material-icons-round text-sky-500">add_circle</span> Input Transaksi Baru
+          </h2>
+          <button type="button" id="btnCancelEdit" onclick="resetForm()" class="hidden text-xs bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-medium">
+            Batal Edit
+          </button>
+        </div>
+
+        <form id="inventoryForm" class="space-y-3.5">
+          <input type="hidden" id="rowIndex" />
+          <input type="hidden" id="existingPhotoUrl" />
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal</label>
+              <input type="date" id="tanggal" required class="w-full px-3 py-2 bg-sky-50/60 border border-sky-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Transaksi</label>
+              <select id="jenis" required class="w-full px-3 py-2 bg-sky-50/60 border border-sky-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400">
+                <option value="Pemasukan" class="text-emerald-600">➕ Pemasukan (Stok Bertambah)</option>
+                <option value="Pengambilan" class="text-amber-600">➖ Pengambilan (Stok Berkurang)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Sparepart</label>
+              <input type="text" id="namaBarang" list="listBarang" placeholder="Contoh: Baterai Lithium 3.6V" required class="w-full px-3 py-2 bg-sky-50/60 border border-sky-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+              <datalist id="listBarang"></datalist>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah (Qty)</label>
+              <input type="number" id="jumlah" min="1" placeholder="0" required class="w-full px-3 py-2 bg-sky-50/60 border border-sky-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan / Lokasi / Teknisi</label>
+            <input type="text" id="keterangan" placeholder="Contoh: Penggantian AMR PT Citra" class="w-full px-3 py-2 bg-sky-50/60 border border-sky-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+          </div>
+
+          <!-- Upload & Kompresi Foto -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Foto Barang / Bukti (Otomatis Dikompres)</label>
+            <div class="flex items-center gap-3">
+              <label class="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 bg-sky-50 border-2 border-dashed border-sky-300 rounded-xl cursor-pointer hover:bg-sky-100 transition text-sky-700 text-xs font-semibold">
+                <span class="material-icons-round text-lg">photo_camera</span>
+                <span id="photoLabel">Pilih atau Ambil Foto</span>
+                <input type="file" id="fotoInput" accept="image/*" class="hidden" onchange="handleImageCompress(event)" />
+              </label>
+              <img id="previewImg" src="" class="hidden h-12 w-12 object-cover rounded-lg border border-sky-200" />
+            </div>
+            <p id="compressInfo" class="text-[11px] text-emerald-600 mt-1 hidden"></p>
+          </div>
+
+          <button type="submit" class="w-full py-3 bg-sky-500 hover:bg-sky-600 active:scale-[0.99] text-white font-bold rounded-xl shadow-md shadow-sky-200 transition flex items-center justify-center gap-2">
+            <span class="material-icons-round text-lg">save</span>
+            <span id="btnSubmitText">SIMPAN TRANSAKSI</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Riwayat Transaksi Terakhir -->
+      <div class="material-card p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <h2 class="font-bold text-sky-700 flex items-center gap-1.5">
+            <span class="material-icons-round text-sky-500">history</span> Riwayat Transaksi
+          </h2>
+          <input type="text" id="searchInput" onkeyup="renderHistory()" placeholder="Cari barang / keterangan..." class="px-3 py-1.5 bg-sky-50 border border-sky-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-sky-400" />
+        </div>
+        <div id="historyList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- MENU 2: LAPORAN & SISA STOK -->
+    <section id="tabLaporan" class="hidden space-y-5">
+      <div class="material-card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 border-b border-sky-100 pb-3">
+          <div>
+            <h2 class="font-bold text-sky-700 flex items-center gap-1.5">
+              <span class="material-icons-round text-sky-500">assessment</span> Laporan Sisa Stok Sparepart
+            </h2>
+            <p class="text-xs text-slate-500">Akumulasi otomatis Pemasukan dikurangi Pengambilan</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="exportCSV('stok')" class="px-3 py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold rounded-xl flex items-center gap-1 shadow-xs">
+              <span class="material-icons-round text-sm">download</span> Export Stok
+            </button>
+            <button onclick="exportCSV('transaksi')" class="px-3 py-2 bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold rounded-xl flex items-center gap-1 shadow-xs">
+              <span class="material-icons-round text-sm">file_download</span> Export Log
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-sky-100/70 text-sky-800 border-b border-sky-200">
+                <th class="p-2.5 rounded-tl-lg">Nama Sparepart</th>
+                <th class="p-2.5 text-center text-emerald-700">Masuk</th>
+                <th class="p-2.5 text-center text-amber-700">Keluar</th>
+                <th class="p-2.5 text-center font-bold rounded-tr-lg">Sisa Stok</th>
+              </tr>
+            </thead>
+            <tbody id="stockTableBody" class="divide-y divide-sky-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navigation Bar (Mobile Friendly) -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-sky-100 shadow-lg z-30">
+    <div class="max-w-4xl mx-auto grid grid-cols-2">
+      <button onclick="switchTab('transaksi')" id="navTransaksi" class="py-2.5 flex flex-col items-center justify-center text-sky-600 font-bold border-t-2 border-sky-500">
+        <span class="material-icons-round text-xl">edit_note</span>
+        <span class="text-[11px] mt-0.5">Input & Riwayat</span>
+      </button>
+      <button onclick="switchTab('laporan')" id="navLaporan" class="py-2.5 flex flex-col items-center justify-center text-slate-400 font-medium border-t-2 border-transparent">
+        <span class="material-icons-round text-xl">bar_chart</span>
+        <span class="text-[11px] mt-0.5">Menu Laporan</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal Preview Foto -->
+  <div id="photoModal" onclick="this.classList.add('hidden')" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4">
+    <img id="modalImage" src="" class="max-h-[85vh] max-w-full rounded-xl shadow-2xl" />
+  </div>
+
+  <script>
+    // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxBqNvo3uS10eOsdPhhhm7gUSCVKLoRpCbx16XoJD42b5Wdmz2SSDvxxih3XO0j6m8/exec';
+
+    let allTransactions = [];
+    let compressedBase64 = '';
+
+    document.getElementById('tanggal').valueAsDate = new Date();
+
+    function switchTab(tab) {
+      const isTrans = tab === 'transaksi';
+      document.getElementById('tabTransaksi').classList.toggle('hidden', !isTrans);
+      document.getElementById('tabLaporan').classList.toggle('hidden', isTrans);
+
+      document.getElementById('navTransaksi').className = isTrans
+        ? 'py-2.5 flex flex-col items-center justify-center text-sky-600 font-bold border-t-2 border-sky-500'
+        : 'py-2.5 flex flex-col items-center justify-center text-slate-400 font-medium border-t-2 border-transparent';
+
+      document.getElementById('navLaporan').className = !isTrans
+        ? 'py-2.5 flex flex-col items-center justify-center text-sky-600 font-bold border-t-2 border-sky-500'
+        : 'py-2.5 flex flex-col items-center justify-center text-slate-400 font-medium border-t-2 border-transparent';
+    }
+
+    function showLoading(show, text = 'Memproses data...') {
+      document.getElementById('loadingText').innerText = text;
+      document.getElementById('loadingOverlay').classList.toggle('hidden', !show);
+      document.getElementById('loadingOverlay').classList.toggle('flex', show);
+    }
+
+    // Kompresi Foto Otomatis di Browser
+    function handleImageCompress(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const MAX_WIDTH = 800;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > MAX_WIDTH) {
+            height *= MAX_WIDTH / width;
+            width = MAX_WIDTH;
+          }
+          canvas.width = width;
+          canvas.height = height;
+
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          compressedBase64 = canvas.toDataURL('image/jpeg', 0.6);
+          const sizeKB = Math.round((compressedBase64.length * 3) / 4 / 1024);
+
+          document.getElementById('previewImg').src = compressedBase64;
+          document.getElementById('previewImg').classList.remove('hidden');
+          document.getElementById('photoLabel').innerText = 'Ganti Foto';
+          const info = document.getElementById('compressInfo');
+          info.innerText = `✓ Foto terkompresi menjadi ~${sizeKB} KB (Hemat ruang Drive)`;
+          info.classList.remove('hidden');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Ambil Data dari Spreadsheet
+    async function fetchData() {
+      if (SCRIPT_URL.includes('PASTE_URL')) {
+        alert('Harap masukkan URL Web App Google Apps Script terlebih dahulu di dalam kode.');
+        return;
+      }
+      showLoading(true, 'Memuat data inventori...');
+      try {
+        const res = await fetch(SCRIPT_URL);
+        const json = await res.json();
+        if (json.status === 'success') {
+          allTransactions = json.data;
+          processInventory();
+        }
+      } catch (err) {
+        alert('Gagal memuat data: ' + err);
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    // Hitung Stok & Render UI
+    function processInventory() {
+      let totalMasuk = 0;
+      let totalKeluar = 0;
+      const stockMap = {};
+
+      allTransactions.forEach(item => {
+        const nama = (item['Nama Barang'] || '').trim();
+        const qty = Number(item['Jumlah']) || 0;
+        const jenis = item['Jenis Transaksi'];
+
+        if (!stockMap[nama]) {
+          stockMap[nama] = { nama, masuk: 0, keluar: 0, sisa: 0 };
+        }
+
+        if (jenis === 'Pemasukan') {
+          stockMap[nama].masuk += qty;
+          stockMap[nama].sisa += qty;
+          totalMasuk += qty;
+        } else if (jenis === 'Pengambilan') {
+          stockMap[nama].keluar += qty;
+          stockMap[nama].sisa -= qty;
+          totalKeluar += qty;
+        }
+      });
+
+      const stockList = Object.values(stockMap);
+
+      document.getElementById('statTotalItem').innerText = stockList.length;
+      document.getElementById('statTotalMasuk').innerText = totalMasuk;
+      document.getElementById('statTotalKeluar').innerText = totalKeluar;
+
+      const datalist = document.getElementById('listBarang');
+      datalist.innerHTML = stockList.map(s => `<option value="${s.nama}">`).join('');
+
+      const tbody = document.getElementById('stockTableBody');
+      if (stockList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-400">Belum ada data stok</td></tr>`;
+      } else {
+        tbody.innerHTML = stockList.map(s => `
+          <tr class="hover:bg-sky-50/70">
+            <td class="p-2.5 font-semibold text-slate-700">${s.nama}</td>
+            <td class="p-2.5 text-center text-emerald-600 font-medium">+${s.masuk}</td>
+            <td class="p-2.5 text-center text-amber-600 font-medium">-${s.keluar}</td>
+            <td class="p-2.5 text-center">
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold ${s.sisa > 0 ? 'bg-sky-100 text-sky-700' : 'bg-rose-100 text-rose-700'}">
+                ${s.sisa}
+              </span>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      renderHistory();
+    }
+
+    // Render Riwayat Transaksi
+    function renderHistory() {
+      const keyword = document.getElementById('searchInput').value.toLowerCase();
+      const container = document.getElementById('historyList');
+      const filtered = [...allTransactions].reverse().filter(item =>
+        (item['Nama Barang'] || '').toLowerCase().includes(keyword) ||
+        (item['Keterangan'] || '').toLowerCase().includes(keyword)
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="text-center text-xs text-slate-400 py-4">Tidak ada riwayat transaksi ditemukan.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const isMasuk = item['Jenis Transaksi'] === 'Pemasukan';
+        const tgl = item['Tanggal'] ? String(item['Tanggal']).substring(0, 10) : '-';
+        const foto = item['Foto URL'];
+
+        return `
+          <div class="p-3.5 rounded-xl border border-sky-100 bg-sky-50/30 flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3">
+              ${foto
+                ? `<img src="${foto}" onclick="viewPhoto('${foto}')" class="w-12 h-12 rounded-lg object-cover border border-sky-200 cursor-pointer shrink-0" />`
+                : `<div class="w-12 h-12 rounded-lg bg-sky-100 text-sky-400 flex items-center justify-center shrink-0"><span class="material-icons-round">image_not_supported</span></div>`
+              }
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-sm text-slate-800">${item['Nama Barang']}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${isMasuk ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                    ${isMasuk ? '+' : '-'}${item['Jumlah']} (${item['Jenis Transaksi']})
+                  </span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">Tanggal: ${tgl}</p>
+                <p class="text-xs text-slate-600 mt-1">${item['Keterangan'] || '-'}</p>
+              </div>
+            </div>
+            <div class="flex flex-col gap-1 shrink-0">
+              <button onclick='editItem(${JSON.stringify(item)})' class="p-1.5 text-sky-600 hover:bg-sky-100 rounded-lg" title="Edit">
+                <span class="material-icons-round text-base">edit</span>
+              </button>
+              <button onclick="deleteItem(${item.rowIndex})" class="p-1.5 text-rose-500 hover:bg-rose-100 rounded-lg" title="Hapus">
+                <span class="material-icons-round text-base">delete</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Simpan / Update Data
+    document.getElementById('inventoryForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const rowIndex = document.getElementById('rowIndex').value;
+      const payload = {
+        action: rowIndex ? 'update' : 'create',
+        rowIndex: rowIndex,
+        tanggal: document.getElementById('tanggal').value,
+        namaBarang: document.getElementById('namaBarang').value,
+        jenis: document.getElementById('jenis').value,
+        jumlah: document.getElementById('jumlah').value,
+        keterangan: document.getElementById('keterangan').value,
+        existingPhotoUrl: document.getElementById('existingPhotoUrl').value,
+        photoBase64: compressedBase64
+      };
+
+      showLoading(true, rowIndex ? 'Memperbarui data...' : 'Menyimpan transaksi...');
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          resetForm();
+          await fetchData();
+        } else {
+          alert('Error: ' + json.message);
+        }
+      } catch (err) {
+        alert('Gagal menyimpan data: ' + err);
+      } finally {
+        showLoading(false);
+      }
+    });
+
+    // Mode Edit
+    function editItem(item) {
+      switchTab('transaksi');
+      document.getElementById('formTitle').innerHTML = `<span class="material-icons-round text-amber-500">edit</span> Edit Transaksi`;
+      document.getElementById('btnSubmitText').innerText = 'UPDATE TRANSAKSI';
+      document.getElementById('btnCancelEdit').classList.remove('hidden');
+
+      document.getElementById('rowIndex').value = item.rowIndex;
+      document.getElementById('tanggal').value = String(item['Tanggal']).substring(0, 10);
+      document.getElementById('namaBarang').value = item['Nama Barang'];
+      document.getElementById('jenis').value = item['Jenis Transaksi'];
+      document.getElementById('jumlah').value = item['Jumlah'];
+      document.getElementById('keterangan').value = item['Keterangan'];
+      document.getElementById('existingPhotoUrl').value = item['Foto URL'] || '';
+
+      if (item['Foto URL']) {
+        document.getElementById('previewImg').src = item['Foto URL'];
+        document.getElementById('previewImg').classList.remove('hidden');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Hapus Data
+    async function deleteItem(rowIndex) {
+      if (!confirm('Yakin ingin menghapus transaksi ini? Sisa stok akan otomatis disesuaikan.')) return;
+      showLoading(true, 'Menghapus data...');
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'delete', rowIndex })
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          await fetchData();
+        }
+      } catch (err) {
+        alert('Gagal menghapus: ' + err);
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    function resetForm() {
+      document.getElementById('inventoryForm').reset();
+      document.getElementById('tanggal').valueAsDate = new Date();
+      document.getElementById('rowIndex').value = '';
+      document.getElementById('existingPhotoUrl').value = '';
+      compressedBase64 = '';
+      document.getElementById('previewImg').classList.add('hidden');
+      document.getElementById('compressInfo').classList.add('hidden');
+      document.getElementById('photoLabel').innerText = 'Pilih atau Ambil Foto';
+      document.getElementById('formTitle').innerHTML = `<span class="material-icons-round text-sky-500">add_circle</span> Input Transaksi Baru`;
+      document.getElementById('btnSubmitText').innerText = 'SIMPAN TRANSAKSI';
+      document.getElementById('btnCancelEdit').classList.add('hidden');
+    }
+
+    function viewPhoto(url) {
+      document.getElementById('modalImage').src = url;
+      document.getElementById('photoModal').classList.remove('hidden');
+      document.getElementById('photoModal').classList.add('flex');
+    }
+
+    // Export Laporan ke CSV
+    function exportCSV(type) {
+      let csvContent = "data:text/csv;charset=utf-8,";
+      const dateStr = new Date().toISOString().slice(0, 10);
+
+      if (type === 'stok') {
+        csvContent += "Nama Sparepart,Total Masuk,Total Keluar,Sisa Stok\n";
+        const stockMap = {};
+        allTransactions.forEach(item => {
+          const nama = (item['Nama Barang'] || '').trim();
+          const qty = Number(item['Jumlah']) || 0;
+          if (!stockMap[nama]) stockMap[nama] = { nama, masuk: 0, keluar: 0, sisa: 0 };
+          if (item['Jenis Transaksi'] === 'Pemasukan') {
+            stockMap[nama].masuk += qty;
+            stockMap[nama].sisa += qty;
+          } else {
+            stockMap[nama].keluar += qty;
+            stockMap[nama].sisa -= qty;
+          }
+        });
+        Object.values(stockMap).forEach(s => {
+          csvContent += `"${s.nama}",${s.masuk},${s.keluar},${s.sisa}\n`;
+        });
+      } else {
+        csvContent += "Tanggal,Nama Barang,Jenis Transaksi,Jumlah,Keterangan,Foto URL\n";
+        allTransactions.forEach(r => {
+          csvContent += `"${String(r.Tanggal).substring(0,10)}","${r['Nama Barang']}","${r['Jenis Transaksi']}",${r.Jumlah},"${r['Keterangan']}","${r['Foto URL']}"\n`;
+        });
+      }
+
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `Laporan_${type}_AMR_${dateStr}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    fetchData();
+  </script>
+</body>
+</html>
