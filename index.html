@@ -195,8 +195,8 @@
   </div>
 
   <script>
-    // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxBqNvo3uS10eOsdPhhhm7gUSCVKLoRpCbx16XoJD42b5Wdmz2SSDvxxih3XO0j6m8/exec';
+    // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA (BERAKHIRAN /exec)
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxkOk2w5pE46pvzQlupTtvgp5_f7w3Da6dDM3fjEKm23yahJ7-sphiS1uKJD2qZEd9D/exec';
 
     let allTransactions = [];
     let compressedBase64 = '';
@@ -264,17 +264,22 @@
 
     // Ambil Data dari Spreadsheet
     async function fetchData() {
-      if (SCRIPT_URL.includes('PASTE_URL')) {
+      if (!SCRIPT_URL || SCRIPT_URL.includes('PASTE_URL')) {
         alert('Harap masukkan URL Web App Google Apps Script terlebih dahulu di dalam kode.');
         return;
       }
       showLoading(true, 'Memuat data inventori...');
       try {
-        const res = await fetch(SCRIPT_URL);
+        const res = await fetch(SCRIPT_URL, {
+          method: 'GET',
+          redirect: 'follow'
+        });
         const json = await res.json();
         if (json.status === 'success') {
           allTransactions = json.data;
           processInventory();
+        } else {
+          alert('Error dari server: ' + json.message);
         }
       } catch (err) {
         alert('Gagal memuat data: ' + err);
@@ -293,6 +298,8 @@
         const nama = (item['Nama Barang'] || '').trim();
         const qty = Number(item['Jumlah']) || 0;
         const jenis = item['Jenis Transaksi'];
+
+        if (!nama) return;
 
         if (!stockMap[nama]) {
           stockMap[nama] = { nama, masuk: 0, keluar: 0, sisa: 0 };
@@ -353,7 +360,7 @@
         return;
       }
 
-      container.innerHTML = filtered.map(item => {
+      container.innerHTML = filtered.map((item, idx) => {
         const isMasuk = item['Jenis Transaksi'] === 'Pemasukan';
         const tgl = item['Tanggal'] ? String(item['Tanggal']).substring(0, 10) : '-';
         const foto = item['Foto URL'];
@@ -377,7 +384,7 @@
               </div>
             </div>
             <div class="flex flex-col gap-1 shrink-0">
-              <button onclick='editItem(${JSON.stringify(item)})' class="p-1.5 text-sky-600 hover:bg-sky-100 rounded-lg" title="Edit">
+              <button onclick="prepareEdit(${item.rowIndex})" class="p-1.5 text-sky-600 hover:bg-sky-100 rounded-lg" title="Edit">
                 <span class="material-icons-round text-base">edit</span>
               </button>
               <button onclick="deleteItem(${item.rowIndex})" class="p-1.5 text-rose-500 hover:bg-rose-100 rounded-lg" title="Hapus">
@@ -389,7 +396,7 @@
       }).join('');
     }
 
-    // Simpan / Update Data
+    // Simpan / Update Data (Anti-CORS dengan text/plain & redirect: follow)
     document.getElementById('inventoryForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       const rowIndex = document.getElementById('rowIndex').value;
@@ -409,6 +416,10 @@
       try {
         const res = await fetch(SCRIPT_URL, {
           method: 'POST',
+          redirect: 'follow',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
           body: JSON.stringify(payload)
         });
         const json = await res.json();
@@ -425,8 +436,11 @@
       }
     });
 
-    // Mode Edit
-    function editItem(item) {
+    // Mode Edit (Aman terhadap karakter kutip pada keterangan)
+    function prepareEdit(rowIndex) {
+      const item = allTransactions.find(t => t.rowIndex === rowIndex);
+      if (!item) return;
+
       switchTab('transaksi');
       document.getElementById('formTitle').innerHTML = `<span class="material-icons-round text-amber-500">edit</span> Edit Transaksi`;
       document.getElementById('btnSubmitText').innerText = 'UPDATE TRANSAKSI';
@@ -437,12 +451,14 @@
       document.getElementById('namaBarang').value = item['Nama Barang'];
       document.getElementById('jenis').value = item['Jenis Transaksi'];
       document.getElementById('jumlah').value = item['Jumlah'];
-      document.getElementById('keterangan').value = item['Keterangan'];
+      document.getElementById('keterangan').value = item['Keterangan'] || '';
       document.getElementById('existingPhotoUrl').value = item['Foto URL'] || '';
 
       if (item['Foto URL']) {
         document.getElementById('previewImg').src = item['Foto URL'];
         document.getElementById('previewImg').classList.remove('hidden');
+      } else {
+        document.getElementById('previewImg').classList.add('hidden');
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -454,11 +470,17 @@
       try {
         const res = await fetch(SCRIPT_URL, {
           method: 'POST',
+          redirect: 'follow',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
           body: JSON.stringify({ action: 'delete', rowIndex })
         });
         const json = await res.json();
         if (json.status === 'success') {
           await fetchData();
+        } else {
+          alert('Error: ' + json.message);
         }
       } catch (err) {
         alert('Gagal menghapus: ' + err);
@@ -498,6 +520,7 @@
         allTransactions.forEach(item => {
           const nama = (item['Nama Barang'] || '').trim();
           const qty = Number(item['Jumlah']) || 0;
+          if (!nama) return;
           if (!stockMap[nama]) stockMap[nama] = { nama, masuk: 0, keluar: 0, sisa: 0 };
           if (item['Jenis Transaksi'] === 'Pemasukan') {
             stockMap[nama].masuk += qty;
@@ -513,7 +536,7 @@
       } else {
         csvContent += "Tanggal,Nama Barang,Jenis Transaksi,Jumlah,Keterangan,Foto URL\n";
         allTransactions.forEach(r => {
-          csvContent += `"${String(r.Tanggal).substring(0,10)}","${r['Nama Barang']}","${r['Jenis Transaksi']}",${r.Jumlah},"${r['Keterangan']}","${r['Foto URL']}"\n`;
+          csvContent += `"${String(r.Tanggal).substring(0,10)}","${r['Nama Barang']}","${r['Jenis Transaksi']}",${r.Jumlah},"${r['Keterangan'] || ''}","${r['Foto URL'] || ''}"\n`;
         });
       }
 
