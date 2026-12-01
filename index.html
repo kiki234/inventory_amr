@@ -58,9 +58,8 @@
       </div>
     </div>
 
-    <!-- MENU 1: TRANSAKSI & INPUT -->
-    <section id="tabTransaksi" class="space-y-5">
-      <!-- Form Input / Edit -->
+    <!-- MENU 1: INPUT TRANSAKSI -->
+    <section id="tabInput" class="space-y-5">
       <div class="material-card p-5">
         <div class="flex items-center justify-between mb-4 border-b border-sky-100 pb-2">
           <h2 id="formTitle" class="font-bold text-sky-700 flex items-center gap-1.5">
@@ -149,20 +148,38 @@
           </button>
         </form>
       </div>
+    </section>
 
-      <!-- Riwayat Transaksi Terakhir -->
+    <!-- MENU 2: RIWAYAT (5 BARIS PER HALAMAN + PAGINATION) -->
+    <section id="tabRiwayat" class="hidden space-y-5">
       <div class="material-card p-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-          <h2 class="font-bold text-sky-700 flex items-center gap-1.5">
-            <span class="material-icons-round text-sky-500">history</span> Riwayat Transaksi
-          </h2>
-          <input type="text" id="searchInput" onkeyup="renderHistory()" placeholder="Cari barang / keterangan..." class="px-3 py-1.5 bg-sky-50 border border-sky-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-sky-400" />
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 border-b border-sky-100 pb-3">
+          <div>
+            <h2 class="font-bold text-sky-700 flex items-center gap-1.5">
+              <span class="material-icons-round text-sky-500">history</span> Riwayat
+            </h2>
+            <p class="text-xs text-slate-500">Menampilkan maksimal 5 transaksi per halaman</p>
+          </div>
+          <input type="text" id="searchInput" onkeyup="handleSearch()" placeholder="Cari barang / keterangan..." class="px-3 py-1.5 bg-sky-50 border border-sky-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-sky-400" />
         </div>
+
+        <!-- Daftar 5 Baris Riwayat -->
         <div id="historyList" class="space-y-3"></div>
+
+        <!-- Kontrol Pagination -->
+        <div id="paginationControls" class="mt-4 pt-3 border-t border-sky-100 flex items-center justify-between text-xs">
+          <button type="button" id="btnPrevPage" onclick="changePage(-1)" class="px-3 py-1.5 bg-sky-100 text-sky-700 font-semibold rounded-lg disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1">
+            <span class="material-icons-round text-sm">chevron_left</span> Sebelumnya
+          </button>
+          <span id="pageIndicator" class="font-semibold text-slate-600">Halaman 1 dari 1</span>
+          <button type="button" id="btnNextPage" onclick="changePage(1)" class="px-3 py-1.5 bg-sky-100 text-sky-700 font-semibold rounded-lg disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1">
+            Berikutnya <span class="material-icons-round text-sm">chevron_right</span>
+          </button>
+        </div>
       </div>
     </section>
 
-    <!-- MENU 2: LAPORAN & SISA STOK -->
+    <!-- MENU 3: LAPORAN & SISA STOK -->
     <section id="tabLaporan" class="hidden space-y-5">
       <div class="material-card p-5">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4 border-b border-sky-100 pb-3">
@@ -197,16 +214,20 @@
 
   </main>
 
-  <!-- Bottom Navigation Bar (Mobile Friendly) -->
+  <!-- Bottom Navigation Bar (3 Menu: Input, Riwayat, Laporan) -->
   <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-sky-100 shadow-lg z-30">
-    <div class="max-w-4xl mx-auto grid grid-cols-2">
-      <button onclick="switchTab('transaksi')" id="navTransaksi" class="py-2.5 flex flex-col items-center justify-center text-sky-600 font-bold border-t-2 border-sky-500">
-        <span class="material-icons-round text-xl">edit_note</span>
-        <span class="text-[11px] mt-0.5">Input & Riwayat</span>
+    <div class="max-w-4xl mx-auto grid grid-cols-3">
+      <button onclick="switchTab('input')" id="navInput" class="py-2.5 flex flex-col items-center justify-center text-sky-600 font-bold border-t-2 border-sky-500">
+        <span class="material-icons-round text-xl">add_box</span>
+        <span class="text-[11px] mt-0.5">Input</span>
+      </button>
+      <button onclick="switchTab('riwayat')" id="navRiwayat" class="py-2.5 flex flex-col items-center justify-center text-slate-400 font-medium border-t-2 border-transparent">
+        <span class="material-icons-round text-xl">history</span>
+        <span class="text-[11px] mt-0.5">Riwayat</span>
       </button>
       <button onclick="switchTab('laporan')" id="navLaporan" class="py-2.5 flex flex-col items-center justify-center text-slate-400 font-medium border-t-2 border-transparent">
         <span class="material-icons-round text-xl">bar_chart</span>
-        <span class="text-[11px] mt-0.5">Menu Laporan</span>
+        <span class="text-[11px] mt-0.5">Laporan</span>
       </button>
     </div>
   </nav>
@@ -218,13 +239,33 @@
 
   <script>
     // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA (BERAKHIRAN /exec)
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxkOk2w5pE46pvzQlupTtvgp5_f7w3Da6dDM3fjEKm23yahJ7-sphiS1uKJD2qZEd9D/exec';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbypTwJP4mmXFLRfqm5sKVVP2ZWgg281Htcss5_De37kIwcm7SkGtGiXqcyJ9Vfkk-KL/exec';
 
     let allTransactions = [];
     let currentStockList = [];
     let compressedBase64 = '';
+    
+    // Variabel Pagination untuk Menu Riwayat
+    let currentPage = 1;
+    const rowsPerPage = 5;
 
     document.getElementById('tanggal').valueAsDate = new Date();
+
+    // Navigasi 3 Tab Menu
+    function switchTab(tab) {
+      const tabs = ['input', 'riwayat', 'laporan'];
+      tabs.forEach(t => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        const secEl = document.getElementById('tab' + cap);
+        const navEl = document.getElementById('nav' + cap);
+        const isActive = (t === tab);
+
+        secEl.classList.toggle('hidden', !isActive);
+        navEl.className = isActive
+          ? 'py-2.5 flex flex-col items-center justify-center text-sky-600 font-bold border-t-2 border-sky-500'
+          : 'py-2.5 flex flex-col items-center justify-center text-slate-400 font-medium border-t-2 border-transparent';
+      });
+    }
 
     // Ubah tampilan input Nama Barang sesuai Jenis Transaksi
     function toggleNamaBarangInput() {
@@ -281,20 +322,6 @@
         hint.className = `text-[11px] font-bold ${found.sisa > 0 ? 'text-emerald-600' : 'text-rose-600'}`;
         hint.classList.remove('hidden');
       }
-    }
-
-    function switchTab(tab) {
-      const isTrans = tab === 'transaksi';
-      document.getElementById('tabTransaksi').classList.toggle('hidden', !isTrans);
-      document.getElementById('tabLaporan').classList.toggle('hidden', isTrans);
-
-      document.getElementById('navTransaksi').className = isTrans
-        ? 'py-2.5 flex flex-col items-center justify-center text-sky-600 font-bold border-t-2 border-sky-500'
-        : 'py-2.5 flex flex-col items-center justify-center text-slate-400 font-medium border-t-2 border-transparent';
-
-      document.getElementById('navLaporan').className = !isTrans
-        ? 'py-2.5 flex flex-col items-center justify-center text-sky-600 font-bold border-t-2 border-sky-500'
-        : 'py-2.5 flex flex-col items-center justify-center text-slate-400 font-medium border-t-2 border-transparent';
     }
 
     function showLoading(show, text = 'Memproses data...') {
@@ -368,7 +395,7 @@
       }
     }
 
-    // Format tanggal ke DD/MM/YYYY untuk tampilan ringkas
+    // Format tanggal ke DD/MM/YYYY
     function formatShortDate(rawDate) {
       if (!rawDate) return '-';
       const str = String(rawDate).substring(0, 10);
@@ -478,10 +505,24 @@
       renderHistory();
     }
 
-    // Render Riwayat Transaksi
+    // Reset ke halaman 1 saat user melakukan pencarian
+    function handleSearch() {
+      currentPage = 1;
+      renderHistory();
+    }
+
+    // Ganti halaman pada Pagination Riwayat
+    function changePage(delta) {
+      currentPage += delta;
+      renderHistory();
+    }
+
+    // Render Riwayat Transaksi dengan Batas 5 Baris + Pagination
     function renderHistory() {
       const keyword = document.getElementById('searchInput').value.toLowerCase();
       const container = document.getElementById('historyList');
+      const paginationBox = document.getElementById('paginationControls');
+
       const filtered = [...allTransactions].reverse().filter(item =>
         (item['Nama Barang'] || '').toLowerCase().includes(keyword) ||
         (item['Keterangan'] || '').toLowerCase().includes(keyword)
@@ -489,12 +530,26 @@
 
       if (filtered.length === 0) {
         container.innerHTML = `<p class="text-center text-xs text-slate-400 py-4">Tidak ada riwayat transaksi ditemukan.</p>`;
+        paginationBox.classList.add('hidden');
         return;
       }
 
-      container.innerHTML = filtered.map(item => {
+      paginationBox.classList.remove('hidden');
+      const totalPages = Math.ceil(filtered.length / rowsPerPage);
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+
+      const startIndex = (currentPage - 1) * rowsPerPage;
+      const paginatedItems = filtered.slice(startIndex, startIndex + rowsPerPage);
+
+      // Update indikator & tombol pagination
+      document.getElementById('pageIndicator').innerText = `Halaman ${currentPage} dari ${totalPages} (${filtered.length} data)`;
+      document.getElementById('btnPrevPage').disabled = currentPage === 1;
+      document.getElementById('btnNextPage').disabled = currentPage === totalPages;
+
+      container.innerHTML = paginatedItems.map(item => {
         const isMasuk = item['Jenis Transaksi'] === 'Pemasukan';
-        const tgl = item['Tanggal'] ? String(item['Tanggal']).substring(0, 10) : '-';
+        const tgl = formatShortDate(item['Tanggal']);
         const foto = item['Foto URL'];
 
         return `
@@ -583,12 +638,12 @@
       }
     });
 
-    // Mode Edit
+    // Mode Edit (Pindah ke tab Input)
     function prepareEdit(rowIndex) {
       const item = allTransactions.find(t => t.rowIndex === rowIndex);
       if (!item) return;
 
-      switchTab('transaksi');
+      switchTab('input');
       document.getElementById('formTitle').innerHTML = `<span class="material-icons-round text-amber-500">edit</span> Edit Transaksi`;
       document.getElementById('btnSubmitText').innerText = 'UPDATE TRANSAKSI';
       document.getElementById('btnCancelEdit').classList.remove('hidden');
@@ -607,7 +662,6 @@
 
       document.getElementById('jumlah').value = item['Jumlah'];
 
-      // Set Keterangan ke Dropdown atau Custom Input
       const ketVal = (item['Keterangan'] || '').trim();
       const ketSelect = document.getElementById('keteranganSelect');
       const optionExists = Array.from(ketSelect.options).some(opt => opt.value === ketVal);
@@ -683,7 +737,7 @@
       document.getElementById('photoModal').classList.add('flex');
     }
 
-    // Format Tanggal DD/MMMM/YYYY (Contoh: 01/December/2026)
+    // Format Tanggal DD/MMMM/YYYY
     function getFormattedCreatedDate() {
       const months = [
         'January', 'February', 'March', 'April', 'May', 'June',
@@ -696,7 +750,7 @@
       return `${dd}/${mmmm}/${yyyy}`;
     }
 
-    // Export Laporan ke File Excel (.xlsx) dengan Judul, Kolom Lengkap, dan Footer Bold
+    // Export Laporan ke File Excel (.xlsx)
     function exportExcel() {
       if (currentStockList.length === 0) {
         alert('Belum ada data stok untuk di-export.');
@@ -706,11 +760,8 @@
       const wb = XLSX.utils.book_new();
       const wsData = [];
 
-      // Baris 1: Judul Laporan
       wsData.push(['LAPORAN INVENTORI SPAREPART TIM AMR']);
-      // Baris 2: Kosong sebagai spasi
       wsData.push([]);
-      // Baris 3: Header Tabel
       wsData.push([
         'Nama Sparepart',
         'Barang Masuk',
@@ -720,7 +771,6 @@
         'Tanggal Keluar'
       ]);
 
-      // Baris Data
       currentStockList.forEach(s => {
         wsData.push([
           s.nama,
@@ -732,31 +782,25 @@
         ]);
       });
 
-      // Spasi 1 baris sebelum footer
       wsData.push([]);
-
-      // Baris Footer di bagian kanan bawah (Kolom F / indeks ke-5)
       const createdDateText = `Created by Date: ${getFormattedCreatedDate()}`;
       wsData.push(['', '', '', '', '', createdDateText]);
 
       const ws = XLSX.utils.aoa_to_sheet(wsData);
 
-      // Merge Judul dari A1 sampai F1
       ws['!merges'] = [
         { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }
       ];
 
-      // Atur lebar kolom agar rapi saat dibuka di Excel
       ws['!cols'] = [
-        { wch: 32 }, // Nama Sparepart
-        { wch: 15 }, // Barang Masuk
-        { wch: 15 }, // Barang Keluar
-        { wch: 14 }, // Sisa Stok
-        { wch: 24 }, // Tanggal Masuk
-        { wch: 30 }  // Tanggal Keluar & Footer Created by Date
+        { wch: 32 },
+        { wch: 15 },
+        { wch: 15 },
+        { wch: 14 },
+        { wch: 24 },
+        { wch: 30 }
       ];
 
-      // Styling Judul (A1)
       if (ws['A1']) {
         ws['A1'].s = {
           font: { bold: true, sz: 14, color: { rgb: '0369A1' } },
@@ -764,7 +808,6 @@
         };
       }
 
-      // Styling Header Tabel (Baris 3 -> index r = 2)
       const headerStyle = {
         font: { bold: true, color: { rgb: 'FFFFFF' } },
         fill: { fgColor: { rgb: '0284C7' } },
@@ -781,7 +824,6 @@
         if (ws[cellRef]) ws[cellRef].s = headerStyle;
       }
 
-      // Styling Isi Tabel
       const dataStartRow = 3;
       const dataEndRow = 3 + currentStockList.length - 1;
       for (let r = dataStartRow; r <= dataEndRow; r++) {
@@ -805,7 +847,6 @@
         }
       }
 
-      // Styling Footer Created by Date (Huruf Tebal di Kanan Bawah)
       const footerRowIndex = wsData.length - 1;
       const footerCellRef = XLSX.utils.encode_cell({ r: footerRowIndex, c: 5 });
       if (ws[footerCellRef]) {
