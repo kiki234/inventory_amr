@@ -1,42 +1,78 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>INVENTORI SPAREPART TIM AMR</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    }
+  </script>
   <!-- Library SheetJS untuk Export Excel (.xlsx) dengan Styling -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
   <style>
-    body { background-color: #f0f9ff; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
-    .material-card { background: #ffffff; border-radius: 16px; box-shadow: 0 4px 15px rgba(2, 132, 199, 0.08); }
+    body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; transition: background-color 0.25s, color 0.25s; }
+    .material-card { border-radius: 16px; box-shadow: 0 4px 15px rgba(2, 132, 199, 0.08); transition: background-color 0.25s, border-color 0.25s; }
+    .dark .material-card { box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35); }
     .loader { border-top-color: #0284c7; animation: spinner 0.8s linear infinite; }
     @keyframes spinner { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
   </style>
 </head>
-<body class="text-slate-800 pb-24">
+<body class="bg-sky-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 pb-24">
 
   <!-- Header -->
-  <header class="bg-gradient-to-r from-sky-500 to-cyan-500 text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <span class="material-icons-round text-3xl">inventory_2</span>
+  <header class="bg-gradient-to-r from-sky-500 to-cyan-500 dark:from-slate-800 dark:to-slate-900 dark:border-b dark:border-slate-700 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between gap-2">
+      <!-- Klik Judul Kembali ke Home (Tab Input) -->
+      <div onclick="goHome()" class="flex items-center gap-2 cursor-pointer group select-none" title="Kembali ke Home">
+        <span class="material-icons-round text-3xl group-hover:scale-105 transition">inventory_2</span>
         <div>
-          <h1 class="font-bold text-base sm:text-lg leading-tight tracking-wide">INVENTORI SPAREPART TIM AMR</h1>
-          <p class="text-xs text-sky-100">Manajemen Stok & Logistik Lapangan</p>
+          <h1 class="font-bold text-base sm:text-lg leading-tight tracking-wide group-hover:text-sky-100 transition">INVENTORI SPAREPART TIM AMR</h1>
+          <p class="text-xs text-sky-100 dark:text-slate-400">Manajemen Stok & Logistik Lapangan</p>
         </div>
       </div>
-      <button onclick="fetchData()" class="p-2 bg-white/20 hover:bg-white/30 rounded-full transition" title="Refresh Data">
-        <span class="material-icons-round text-xl block">refresh</span>
-      </button>
+
+      <!-- Tombol Tema Gelap/Terang & Refresh -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="toggleTheme()" id="themeBtn" class="p-2 bg-white/20 hover:bg-white/30 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-full transition" title="Ubah Tema Gelap / Terang">
+          <span id="themeIcon" class="material-icons-round text-xl block">dark_mode</span>
+        </button>
+        <button onclick="fetchData(true)" class="p-2 bg-white/20 hover:bg-white/30 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-full transition" title="Refresh Data">
+          <span class="material-icons-round text-xl block">refresh</span>
+        </button>
+      </div>
     </div>
   </header>
 
   <!-- Loading Overlay -->
-  <div id="loadingOverlay" class="fixed inset-0 bg-sky-950/40 backdrop-blur-xs z-50 hidden flex-col items-center justify-center text-white">
+  <div id="loadingOverlay" class="fixed inset-0 bg-sky-950/40 dark:bg-black/60 backdrop-blur-xs z-50 hidden flex-col items-center justify-center text-white">
     <div class="loader ease-linear rounded-full border-4 border-t-4 border-sky-100 h-12 w-12 mb-3"></div>
     <p id="loadingText" class="font-medium text-sm">Memproses data...</p>
+  </div>
+
+  <!-- Popup Peringatan Stok Dibawah 2 -->
+  <div id="lowStockModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-800 rounded-2xl max-w-md w-full p-5 shadow-2xl animate-bounce-once">
+      <div class="flex items-center gap-2.5 text-rose-600 dark:text-rose-400 mb-3">
+        <span class="material-icons-round text-3xl">warning_amber</span>
+        <div>
+          <h3 class="font-bold text-base">Peringatan Stok Menipis!</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Sparepart berikut memiliki sisa stok kurang dari 2:</p>
+        </div>
+      </div>
+      <ul id="lowStockList" class="space-y-1.5 max-h-52 overflow-y-auto my-3 text-xs sm:text-sm bg-rose-50 dark:bg-rose-950/40 p-3 rounded-xl border border-rose-100 dark:border-rose-900"></ul>
+      <div class="flex justify-end gap-2 mt-4">
+        <button onclick="closeLowStockModal(); switchTab('laporan');" class="px-3.5 py-2 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl">
+          Lihat Laporan
+        </button>
+        <button onclick="closeLowStockModal()" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-xs">
+          Mengerti
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- Main Container -->
@@ -44,28 +80,28 @@
 
     <!-- Ringkasan Stok (Kartu Atas) -->
     <div class="grid grid-cols-3 gap-3 mb-5">
-      <div class="material-card p-3 border-l-4 border-sky-500">
-        <p class="text-[11px] text-slate-500 font-semibold uppercase">Total Item</p>
-        <p id="statTotalItem" class="text-xl font-bold text-sky-700 mt-1">0</p>
+      <div class="material-card bg-white dark:bg-slate-800 p-3 border-l-4 border-sky-500">
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold uppercase">Total Item</p>
+        <p id="statTotalItem" class="text-xl font-bold text-sky-700 dark:text-sky-400 mt-1">0</p>
       </div>
-      <div class="material-card p-3 border-l-4 border-emerald-500">
-        <p class="text-[11px] text-slate-500 font-semibold uppercase">Total Masuk</p>
-        <p id="statTotalMasuk" class="text-xl font-bold text-emerald-600 mt-1">0</p>
+      <div class="material-card bg-white dark:bg-slate-800 p-3 border-l-4 border-emerald-500">
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold uppercase">Total Masuk</p>
+        <p id="statTotalMasuk" class="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">0</p>
       </div>
-      <div class="material-card p-3 border-l-4 border-amber-500">
-        <p class="text-[11px] text-slate-500 font-semibold uppercase">Total Keluar</p>
-        <p id="statTotalKeluar" class="text-xl font-bold text-amber-600 mt-1">0</p>
+      <div class="material-card bg-white dark:bg-slate-800 p-3 border-l-4 border-amber-500">
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold uppercase">Total Keluar</p>
+        <p id="statTotalKeluar" class="text-xl font-bold text-amber-600 dark:text-amber-400 mt-1">0</p>
       </div>
     </div>
 
-    <!-- MENU 1: INPUT TRANSAKSI -->
+    <!-- MENU 1: INPUT TRANSAKSI (HOME) -->
     <section id="tabInput" class="space-y-5">
-      <div class="material-card p-5">
-        <div class="flex items-center justify-between mb-4 border-b border-sky-100 pb-2">
-          <h2 id="formTitle" class="font-bold text-sky-700 flex items-center gap-1.5">
+      <div class="material-card bg-white dark:bg-slate-800 p-5">
+        <div class="flex items-center justify-between mb-4 border-b border-sky-100 dark:border-slate-700 pb-2">
+          <h2 id="formTitle" class="font-bold text-sky-700 dark:text-sky-400 flex items-center gap-1.5">
             <span class="material-icons-round text-sky-500">add_circle</span> Input Transaksi Baru
           </h2>
-          <button type="button" id="btnCancelEdit" onclick="resetForm()" class="hidden text-xs bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-medium">
+          <button type="button" id="btnCancelEdit" onclick="resetForm()" class="hidden text-xs bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-2.5 py-1 rounded-lg font-medium">
             Batal Edit
           </button>
         </div>
@@ -76,12 +112,12 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal</label>
-              <input type="date" id="tanggal" required class="w-full px-3 py-2 bg-sky-50/60 border border-sky-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Tanggal</label>
+              <input type="date" id="tanggal" required class="w-full px-3 py-2 bg-sky-50/60 dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Transaksi</label>
-              <select id="jenis" onchange="toggleNamaBarangInput()" required class="w-full px-3 py-2 bg-sky-50/60 border border-sky-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400">
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Jenis Transaksi</label>
+              <select id="jenis" onchange="toggleNamaBarangInput()" required class="w-full px-3 py-2 bg-sky-50/60 dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-400">
                 <option value="Pemasukan" class="text-emerald-600">➕ Pemasukan (Stok Bertambah)</option>
                 <option value="Pengambilan" class="text-amber-600">➖ Pengambilan (Stok Berkurang)</option>
               </select>
@@ -90,17 +126,17 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Sparepart</label>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Nama Sparepart</label>
               
               <!-- Mode Pemasukan: Input Teks + Autocomplete -->
               <div id="wrapInputText">
-                <input type="text" id="namaBarangText" list="listBarang" placeholder="Ketik atau pilih sparepart..." required class="w-full px-3 py-2 bg-sky-50/60 border border-sky-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+                <input type="text" id="namaBarangText" list="listBarang" placeholder="Ketik atau pilih sparepart..." required class="w-full px-3 py-2 bg-sky-50/60 dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
                 <datalist id="listBarang"></datalist>
               </div>
 
               <!-- Mode Pengambilan: Dropdown List dari Stok Tersedia -->
               <div id="wrapInputSelect" class="hidden">
-                <select id="namaBarangSelect" onchange="updateMaxQtyHint()" class="w-full px-3 py-2 bg-amber-50/60 border border-amber-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                <select id="namaBarangSelect" onchange="updateMaxQtyHint()" class="w-full px-3 py-2 bg-amber-50/60 dark:bg-slate-700 border border-amber-300 dark:border-amber-600 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400">
                   <option value="">-- Pilih Sparepart yang Diambil --</option>
                 </select>
               </div>
@@ -108,41 +144,41 @@
 
             <div>
               <div class="flex items-center justify-between mb-1">
-                <label class="block text-xs font-semibold text-slate-600">Jumlah (Qty)</label>
-                <span id="sisaStokHint" class="text-[11px] font-bold text-sky-600 hidden"></span>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Jumlah (Qty)</label>
+                <span id="sisaStokHint" class="text-[11px] font-bold hidden"></span>
               </div>
-              <input type="number" id="jumlah" min="1" placeholder="0" required class="w-full px-3 py-2 bg-sky-50/60 border border-sky-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+              <input type="number" id="jumlah" min="1" placeholder="0" required class="w-full px-3 py-2 bg-sky-50/60 dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
             </div>
           </div>
 
           <!-- Dropdown Keterangan / Lokasi / Teknisi + Opsi Tambah Baru -->
           <div class="space-y-2">
-            <label class="block text-xs font-semibold text-slate-600">Keterangan / Lokasi / Teknisi</label>
-            <select id="keteranganSelect" onchange="toggleKeteranganCustom()" class="w-full px-3 py-2 bg-sky-50/60 border border-sky-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Keterangan / Lokasi / Teknisi</label>
+            <select id="keteranganSelect" onchange="toggleKeteranganCustom()" class="w-full px-3 py-2 bg-sky-50/60 dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
               <option value="">-- Pilih Keterangan / Lokasi / Teknisi --</option>
               <option value="__NEW__">➕ Tambah Keterangan / Lokasi Baru...</option>
             </select>
             
             <div id="wrapKeteranganCustom" class="hidden">
-              <input type="text" id="keteranganCustom" placeholder="Ketik keterangan / lokasi / nama teknisi baru..." class="w-full px-3 py-2 bg-emerald-50/60 border border-emerald-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+              <input type="text" id="keteranganCustom" placeholder="Ketik keterangan / lokasi / nama teknisi baru..." class="w-full px-3 py-2 bg-emerald-50/60 dark:bg-slate-700 border border-emerald-300 dark:border-emerald-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
             </div>
           </div>
 
           <!-- Upload & Kompresi Foto -->
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Foto Barang / Bukti (Otomatis Dikompres)</label>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Foto Barang / Bukti (Otomatis Dikompres)</label>
             <div class="flex items-center gap-3">
-              <label class="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 bg-sky-50 border-2 border-dashed border-sky-300 rounded-xl cursor-pointer hover:bg-sky-100 transition text-sky-700 text-xs font-semibold">
+              <label class="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 bg-sky-50 dark:bg-slate-700/70 border-2 border-dashed border-sky-300 dark:border-slate-500 rounded-xl cursor-pointer hover:bg-sky-100 dark:hover:bg-slate-700 transition text-sky-700 dark:text-sky-300 text-xs font-semibold">
                 <span class="material-icons-round text-lg">photo_camera</span>
                 <span id="photoLabel">Pilih atau Ambil Foto</span>
                 <input type="file" id="fotoInput" accept="image/*" class="hidden" onchange="handleImageCompress(event)" />
               </label>
-              <img id="previewImg" src="" class="hidden h-12 w-12 object-cover rounded-lg border border-sky-200" />
+              <img id="previewImg" src="" class="hidden h-12 w-12 object-cover rounded-lg border border-sky-200 dark:border-slate-600" />
             </div>
-            <p id="compressInfo" class="text-[11px] text-emerald-600 mt-1 hidden"></p>
+            <p id="compressInfo" class="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1 hidden"></p>
           </div>
 
-          <button type="submit" class="w-full py-3 bg-sky-500 hover:bg-sky-600 active:scale-[0.99] text-white font-bold rounded-xl shadow-md shadow-sky-200 transition flex items-center justify-center gap-2">
+          <button type="submit" class="w-full py-3 bg-sky-500 hover:bg-sky-600 active:scale-[0.99] text-white font-bold rounded-xl shadow-md shadow-sky-200 dark:shadow-none transition flex items-center justify-center gap-2">
             <span class="material-icons-round text-lg">save</span>
             <span id="btnSubmitText">SIMPAN TRANSAKSI</span>
           </button>
@@ -152,27 +188,27 @@
 
     <!-- MENU 2: RIWAYAT (5 BARIS PER HALAMAN + PAGINATION) -->
     <section id="tabRiwayat" class="hidden space-y-5">
-      <div class="material-card p-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 border-b border-sky-100 pb-3">
+      <div class="material-card bg-white dark:bg-slate-800 p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 border-b border-sky-100 dark:border-slate-700 pb-3">
           <div>
-            <h2 class="font-bold text-sky-700 flex items-center gap-1.5">
+            <h2 class="font-bold text-sky-700 dark:text-sky-400 flex items-center gap-1.5">
               <span class="material-icons-round text-sky-500">history</span> Riwayat
             </h2>
-            <p class="text-xs text-slate-500">Menampilkan maksimal 5 transaksi per halaman</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Menampilkan maksimal 5 transaksi per halaman</p>
           </div>
-          <input type="text" id="searchInput" onkeyup="handleSearch()" placeholder="Cari barang / keterangan..." class="px-3 py-1.5 bg-sky-50 border border-sky-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-sky-400" />
+          <input type="text" id="searchInput" onkeyup="handleSearch()" placeholder="Cari barang / keterangan..." class="px-3 py-1.5 bg-sky-50 dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-sky-400" />
         </div>
 
         <!-- Daftar 5 Baris Riwayat -->
         <div id="historyList" class="space-y-3"></div>
 
         <!-- Kontrol Pagination -->
-        <div id="paginationControls" class="mt-4 pt-3 border-t border-sky-100 flex items-center justify-between text-xs">
-          <button type="button" id="btnPrevPage" onclick="changePage(-1)" class="px-3 py-1.5 bg-sky-100 text-sky-700 font-semibold rounded-lg disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1">
+        <div id="paginationControls" class="mt-4 pt-3 border-t border-sky-100 dark:border-slate-700 flex items-center justify-between text-xs">
+          <button type="button" id="btnPrevPage" onclick="changePage(-1)" class="px-3 py-1.5 bg-sky-100 dark:bg-slate-700 text-sky-700 dark:text-sky-300 font-semibold rounded-lg disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1">
             <span class="material-icons-round text-sm">chevron_left</span> Sebelumnya
           </button>
-          <span id="pageIndicator" class="font-semibold text-slate-600">Halaman 1 dari 1</span>
-          <button type="button" id="btnNextPage" onclick="changePage(1)" class="px-3 py-1.5 bg-sky-100 text-sky-700 font-semibold rounded-lg disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1">
+          <span id="pageIndicator" class="font-semibold text-slate-600 dark:text-slate-300">Halaman 1 dari 1</span>
+          <button type="button" id="btnNextPage" onclick="changePage(1)" class="px-3 py-1.5 bg-sky-100 dark:bg-slate-700 text-sky-700 dark:text-sky-300 font-semibold rounded-lg disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1">
             Berikutnya <span class="material-icons-round text-sm">chevron_right</span>
           </button>
         </div>
@@ -181,13 +217,13 @@
 
     <!-- MENU 3: LAPORAN & SISA STOK -->
     <section id="tabLaporan" class="hidden space-y-5">
-      <div class="material-card p-5">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 border-b border-sky-100 pb-3">
+      <div class="material-card bg-white dark:bg-slate-800 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 border-b border-sky-100 dark:border-slate-700 pb-3">
           <div>
-            <h2 class="font-bold text-sky-700 flex items-center gap-1.5">
+            <h2 class="font-bold text-sky-700 dark:text-sky-400 flex items-center gap-1.5">
               <span class="material-icons-round text-sky-500">assessment</span> Laporan Sisa Stok Sparepart
             </h2>
-            <p class="text-xs text-slate-500">Akumulasi otomatis Pemasukan dikurangi Pengambilan</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Stok berwarna <span class="text-rose-600 dark:text-rose-400 font-bold">merah</span> menandakan sisa stok kurang dari 2</p>
           </div>
           <button onclick="exportExcel()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm transition">
             <span class="material-icons-round text-base">table_view</span> Export Excel (.xlsx)
@@ -197,16 +233,16 @@
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
-              <tr class="bg-sky-100/70 text-sky-800 border-b border-sky-200">
+              <tr class="bg-sky-100/70 dark:bg-slate-700 text-sky-800 dark:text-sky-300 border-b border-sky-200 dark:border-slate-600">
                 <th class="p-2.5 rounded-tl-lg">Nama Sparepart</th>
-                <th class="p-2.5 text-center text-emerald-700">Masuk</th>
-                <th class="p-2.5 text-center text-amber-700">Keluar</th>
+                <th class="p-2.5 text-center text-emerald-700 dark:text-emerald-400">Masuk</th>
+                <th class="p-2.5 text-center text-amber-700 dark:text-amber-400">Keluar</th>
                 <th class="p-2.5 text-center font-bold">Sisa Stok</th>
                 <th class="p-2.5 text-xs">Tgl Masuk</th>
                 <th class="p-2.5 text-xs rounded-tr-lg">Tgl Keluar</th>
               </tr>
             </thead>
-            <tbody id="stockTableBody" class="divide-y divide-sky-100"></tbody>
+            <tbody id="stockTableBody" class="divide-y divide-sky-100 dark:divide-slate-700"></tbody>
           </table>
         </div>
       </div>
@@ -215,9 +251,9 @@
   </main>
 
   <!-- Bottom Navigation Bar (3 Menu: Input, Riwayat, Laporan) -->
-  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-sky-100 shadow-lg z-30">
+  <nav class="fixed bottom-0 inset-x-0 bg-white dark:bg-slate-800 border-t border-sky-100 dark:border-slate-700 shadow-lg z-30">
     <div class="max-w-4xl mx-auto grid grid-cols-3">
-      <button onclick="switchTab('input')" id="navInput" class="py-2.5 flex flex-col items-center justify-center text-sky-600 font-bold border-t-2 border-sky-500">
+      <button onclick="switchTab('input')" id="navInput" class="py-2.5 flex flex-col items-center justify-center text-sky-600 dark:text-sky-400 font-bold border-t-2 border-sky-500">
         <span class="material-icons-round text-xl">add_box</span>
         <span class="text-[11px] mt-0.5">Input</span>
       </button>
@@ -239,17 +275,43 @@
 
   <script>
     // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA (BERAKHIRAN /exec)
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbypTwJP4mmXFLRfqm5sKVVP2ZWgg281Htcss5_De37kIwcm7SkGtGiXqcyJ9Vfkk-KL/exec';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxK1RwrrtxZhXRUbkyu3xWYeiOKE4_MtY5WrVscrUnfxfVo3g_3T6lGe0e0f44ur0fj/exec';
 
     let allTransactions = [];
     let currentStockList = [];
     let compressedBase64 = '';
     
-    // Variabel Pagination untuk Menu Riwayat
+    // Pagination Riwayat
     let currentPage = 1;
     const rowsPerPage = 5;
 
     document.getElementById('tanggal').valueAsDate = new Date();
+
+    // Inisialisasi Tema Gelap / Terang dari localStorage
+    function initTheme() {
+      const savedTheme = localStorage.getItem('amr_theme');
+      if (savedTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+        document.getElementById('themeIcon').innerText = 'light_mode';
+      } else {
+        document.documentElement.classList.remove('dark');
+        document.getElementById('themeIcon').innerText = 'dark_mode';
+      }
+    }
+    initTheme();
+
+    function toggleTheme() {
+      const htmlEl = document.documentElement;
+      const isDark = htmlEl.classList.toggle('dark');
+      localStorage.setItem('amr_theme', isDark ? 'dark' : 'light');
+      document.getElementById('themeIcon').innerText = isDark ? 'light_mode' : 'dark_mode';
+    }
+
+    // Kembali ke Home saat Header Judul diklik
+    function goHome() {
+      switchTab('input');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
 
     // Navigasi 3 Tab Menu
     function switchTab(tab) {
@@ -262,12 +324,11 @@
 
         secEl.classList.toggle('hidden', !isActive);
         navEl.className = isActive
-          ? 'py-2.5 flex flex-col items-center justify-center text-sky-600 font-bold border-t-2 border-sky-500'
+          ? 'py-2.5 flex flex-col items-center justify-center text-sky-600 dark:text-sky-400 font-bold border-t-2 border-sky-500'
           : 'py-2.5 flex flex-col items-center justify-center text-slate-400 font-medium border-t-2 border-transparent';
       });
     }
 
-    // Ubah tampilan input Nama Barang sesuai Jenis Transaksi
     function toggleNamaBarangInput() {
       const jenis = document.getElementById('jenis').value;
       const wrapText = document.getElementById('wrapInputText');
@@ -291,7 +352,6 @@
       }
     }
 
-    // Tampilkan input teks baru jika user memilih "+ Tambah Keterangan / Lokasi Baru..."
     function toggleKeteranganCustom() {
       const val = document.getElementById('keteranganSelect').value;
       const wrapCustom = document.getElementById('wrapKeteranganCustom');
@@ -308,7 +368,6 @@
       }
     }
 
-    // Tampilkan info sisa stok saat memilih item di dropdown Pengambilan
     function updateMaxQtyHint() {
       const selectedNama = document.getElementById('namaBarangSelect').value;
       const hint = document.getElementById('sisaStokHint');
@@ -318,8 +377,9 @@
       }
       const found = currentStockList.find(s => s.nama === selectedNama);
       if (found) {
-        hint.innerText = `Tersedia: ${found.sisa}`;
-        hint.className = `text-[11px] font-bold ${found.sisa > 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+        const isLow = found.sisa < 2;
+        hint.innerText = isLow ? `⚠️ Tersedia: ${found.sisa} (Stok Menipis)` : `Tersedia: ${found.sisa}`;
+        hint.className = `text-[11px] font-bold ${isLow ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`;
         hint.classList.remove('hidden');
       }
     }
@@ -370,7 +430,7 @@
     }
 
     // Ambil Data dari Spreadsheet
-    async function fetchData() {
+    async function fetchData(showLowStockAlert = true) {
       if (!SCRIPT_URL || SCRIPT_URL.includes('PASTE_URL')) {
         alert('Harap masukkan URL Web App Google Apps Script terlebih dahulu di dalam kode.');
         return;
@@ -384,7 +444,7 @@
         const json = await res.json();
         if (json.status === 'success') {
           allTransactions = json.data;
-          processInventory();
+          processInventory(showLowStockAlert);
         } else {
           alert('Error dari server: ' + json.message);
         }
@@ -395,7 +455,6 @@
       }
     }
 
-    // Format tanggal ke DD/MM/YYYY
     function formatShortDate(rawDate) {
       if (!rawDate) return '-';
       const str = String(rawDate).substring(0, 10);
@@ -406,8 +465,32 @@
       return str;
     }
 
+    // Cek dan tampilkan Popup jika sisa stok < 2
+    function checkLowStockPopup() {
+      const lowItems = currentStockList.filter(s => s.sisa < 2);
+      if (lowItems.length === 0) return;
+
+      const listEl = document.getElementById('lowStockList');
+      listEl.innerHTML = lowItems.map(item => `
+        <li class="flex items-center justify-between py-1 px-2 rounded-lg bg-white/70 dark:bg-slate-800/70">
+          <span class="font-semibold text-rose-700 dark:text-rose-300">${item.nama}</span>
+          <span class="font-bold text-rose-600 dark:text-rose-400">Sisa: ${item.sisa}</span>
+        </li>
+      `).join('');
+
+      const modal = document.getElementById('lowStockModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeLowStockModal() {
+      const modal = document.getElementById('lowStockModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
     // Hitung Stok, Tanggal Masuk/Keluar, & Render UI
-    function processInventory() {
+    function processInventory(showLowStockAlert = false) {
       let totalMasuk = 0;
       let totalKeluar = 0;
       const stockMap = {};
@@ -461,11 +544,14 @@
       const datalist = document.getElementById('listBarang');
       datalist.innerHTML = currentStockList.map(s => `<option value="${s.nama}">`).join('');
 
-      // Isi Dropdown Select untuk mode Pengambilan
+      // Isi Dropdown Select untuk mode Pengambilan (Tandai merah jika sisa < 2)
       const selectEl = document.getElementById('namaBarangSelect');
       const prevSelected = selectEl.value;
       selectEl.innerHTML = `<option value="">-- Pilih Sparepart yang Diambil --</option>` +
-        currentStockList.map(s => `<option value="${s.nama}">${s.nama} (Sisa: ${s.sisa})</option>`).join('');
+        currentStockList.map(s => {
+          const lowMark = s.sisa < 2 ? ' ⚠️ [STOK MENIPIS]' : '';
+          return `<option value="${s.nama}" class="${s.sisa < 2 ? 'text-rose-600 font-bold' : ''}">${s.nama} (Sisa: ${s.sisa})${lowMark}</option>`;
+        }).join('');
       if (prevSelected) selectEl.value = prevSelected;
 
       // Isi Dropdown Keterangan / Lokasi / Teknisi
@@ -477,41 +563,46 @@
         `<option value="__NEW__" class="font-bold text-emerald-700">➕ Tambah Keterangan / Lokasi Baru...</option>`;
       if (prevKet && prevKet !== '__NEW__') ketSelect.value = prevKet;
 
-      // Render Tabel Laporan Stok
+      // Render Tabel Laporan Stok (Font merah jika sisa stok < 2)
       const tbody = document.getElementById('stockTableBody');
       if (currentStockList.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">Belum ada data stok</td></tr>`;
       } else {
         tbody.innerHTML = currentStockList.map(s => {
+          const isLow = s.sisa < 2;
           const tglMasukStr = s.tglMasukList.length ? s.tglMasukList.join(', ') : '-';
           const tglKeluarStr = s.tglKeluarList.length ? s.tglKeluarList.join(', ') : '-';
           return `
-            <tr class="hover:bg-sky-50/70">
-              <td class="p-2.5 font-semibold text-slate-700">${s.nama}</td>
-              <td class="p-2.5 text-center text-emerald-600 font-medium">+${s.masuk}</td>
-              <td class="p-2.5 text-center text-amber-600 font-medium">-${s.keluar}</td>
+            <tr class="hover:bg-sky-50/70 dark:hover:bg-slate-700/50 ${isLow ? 'bg-rose-50/40 dark:bg-rose-950/20' : ''}">
+              <td class="p-2.5 font-semibold ${isLow ? 'text-rose-600 dark:text-rose-400' : 'text-slate-700 dark:text-slate-200'}">
+                ${s.nama} ${isLow ? '⚠️' : ''}
+              </td>
+              <td class="p-2.5 text-center text-emerald-600 dark:text-emerald-400 font-medium">+${s.masuk}</td>
+              <td class="p-2.5 text-center text-amber-600 dark:text-amber-400 font-medium">-${s.keluar}</td>
               <td class="p-2.5 text-center">
-                <span class="px-2.5 py-1 rounded-full text-xs font-bold ${s.sisa > 0 ? 'bg-sky-100 text-sky-700' : 'bg-rose-100 text-rose-700'}">
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold ${isLow ? 'bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-300' : 'bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300'}">
                   ${s.sisa}
                 </span>
               </td>
-              <td class="p-2.5 text-[11px] text-slate-500">${tglMasukStr}</td>
-              <td class="p-2.5 text-[11px] text-slate-500">${tglKeluarStr}</td>
+              <td class="p-2.5 text-[11px] text-slate-500 dark:text-slate-400">${tglMasukStr}</td>
+              <td class="p-2.5 text-[11px] text-slate-500 dark:text-slate-400">${tglKeluarStr}</td>
             </tr>
           `;
         }).join('');
       }
 
       renderHistory();
+
+      if (showLowStockAlert) {
+        checkLowStockPopup();
+      }
     }
 
-    // Reset ke halaman 1 saat user melakukan pencarian
     function handleSearch() {
       currentPage = 1;
       renderHistory();
     }
 
-    // Ganti halaman pada Pagination Riwayat
     function changePage(delta) {
       currentPage += delta;
       renderHistory();
@@ -542,7 +633,6 @@
       const startIndex = (currentPage - 1) * rowsPerPage;
       const paginatedItems = filtered.slice(startIndex, startIndex + rowsPerPage);
 
-      // Update indikator & tombol pagination
       document.getElementById('pageIndicator').innerText = `Halaman ${currentPage} dari ${totalPages} (${filtered.length} data)`;
       document.getElementById('btnPrevPage').disabled = currentPage === 1;
       document.getElementById('btnNextPage').disabled = currentPage === totalPages;
@@ -553,28 +643,28 @@
         const foto = item['Foto URL'];
 
         return `
-          <div class="p-3.5 rounded-xl border border-sky-100 bg-sky-50/30 flex items-start justify-between gap-3">
+          <div class="p-3.5 rounded-xl border border-sky-100 dark:border-slate-700 bg-sky-50/30 dark:bg-slate-700/40 flex items-start justify-between gap-3">
             <div class="flex items-start gap-3">
               ${foto
-                ? `<img src="${foto}" onclick="viewPhoto('${foto}')" class="w-12 h-12 rounded-lg object-cover border border-sky-200 cursor-pointer shrink-0" />`
-                : `<div class="w-12 h-12 rounded-lg bg-sky-100 text-sky-400 flex items-center justify-center shrink-0"><span class="material-icons-round">image_not_supported</span></div>`
+                ? `<img src="${foto}" onclick="viewPhoto('${foto}')" class="w-12 h-12 rounded-lg object-cover border border-sky-200 dark:border-slate-600 cursor-pointer shrink-0" />`
+                : `<div class="w-12 h-12 rounded-lg bg-sky-100 dark:bg-slate-700 text-sky-400 flex items-center justify-center shrink-0"><span class="material-icons-round">image_not_supported</span></div>`
               }
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-bold text-sm text-slate-800">${item['Nama Barang']}</span>
-                  <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${isMasuk ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                  <span class="font-bold text-sm text-slate-800 dark:text-slate-100">${item['Nama Barang']}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${isMasuk ? 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300'}">
                     ${isMasuk ? '+' : '-'}${item['Jumlah']} (${item['Jenis Transaksi']})
                   </span>
                 </div>
-                <p class="text-[11px] text-slate-500 mt-0.5">Tanggal: ${tgl}</p>
-                <p class="text-xs text-slate-600 mt-1">${item['Keterangan'] || '-'}</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Tanggal: ${tgl}</p>
+                <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">${item['Keterangan'] || '-'}</p>
               </div>
             </div>
             <div class="flex flex-col gap-1 shrink-0">
-              <button onclick="prepareEdit(${item.rowIndex})" class="p-1.5 text-sky-600 hover:bg-sky-100 rounded-lg" title="Edit">
+              <button onclick="prepareEdit(${item.rowIndex})" class="p-1.5 text-sky-600 dark:text-sky-400 hover:bg-sky-100 dark:hover:bg-slate-600 rounded-lg" title="Edit">
                 <span class="material-icons-round text-base">edit</span>
               </button>
-              <button onclick="deleteItem(${item.rowIndex})" class="p-1.5 text-rose-500 hover:bg-rose-100 rounded-lg" title="Hapus">
+              <button onclick="deleteItem(${item.rowIndex})" class="p-1.5 text-rose-500 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-slate-600 rounded-lg" title="Hapus (Beserta Foto & Folder Kosong)">
                 <span class="material-icons-round text-base">delete</span>
               </button>
             </div>
@@ -627,7 +717,8 @@
         const json = await res.json();
         if (json.status === 'success') {
           resetForm();
-          await fetchData();
+          // Tampilkan popup stok menipis jika transaksi adalah Pengambilan
+          await fetchData(jenis === 'Pengambilan');
         } else {
           alert('Error: ' + json.message);
         }
@@ -638,7 +729,6 @@
       }
     });
 
-    // Mode Edit (Pindah ke tab Input)
     function prepareEdit(rowIndex) {
       const item = allTransactions.find(t => t.rowIndex === rowIndex);
       if (!item) return;
@@ -689,10 +779,10 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // Hapus Data
+    // Hapus Data + Foto Dokumentasi + Folder Kosong di Drive
     async function deleteItem(rowIndex) {
-      if (!confirm('Yakin ingin menghapus transaksi ini? Sisa stok akan otomatis disesuaikan.')) return;
-      showLoading(true, 'Menghapus data...');
+      if (!confirm('Yakin ingin menghapus transaksi ini? Foto dokumentasi (serta folder jika kosong) juga akan ikut terhapus.')) return;
+      showLoading(true, 'Menghapus data & dokumentasi...');
       try {
         const res = await fetch(SCRIPT_URL, {
           method: 'POST',
@@ -704,7 +794,7 @@
         });
         const json = await res.json();
         if (json.status === 'success') {
-          await fetchData();
+          await fetchData(true);
         } else {
           alert('Error: ' + json.message);
         }
@@ -737,7 +827,6 @@
       document.getElementById('photoModal').classList.add('flex');
     }
 
-    // Format Tanggal DD/MMMM/YYYY
     function getFormattedCreatedDate() {
       const months = [
         'January', 'February', 'March', 'April', 'May', 'June',
@@ -827,10 +916,13 @@
       const dataStartRow = 3;
       const dataEndRow = 3 + currentStockList.length - 1;
       for (let r = dataStartRow; r <= dataEndRow; r++) {
+        const sisaVal = wsData[r][3];
+        const isLow = sisaVal < 2;
         for (let c = 0; c <= 5; c++) {
           const cellRef = XLSX.utils.encode_cell({ r, c });
           if (ws[cellRef]) {
             ws[cellRef].s = {
+              font: (isLow && (c === 0 || c === 3)) ? { bold: true, color: { rgb: 'DC2626' } } : {},
               alignment: {
                 horizontal: (c === 0 || c >= 4) ? 'left' : 'center',
                 vertical: 'center',
@@ -862,7 +954,7 @@
       XLSX.writeFile(wb, `Laporan_Inventori_AMR_${fileDate}.xlsx`);
     }
 
-    fetchData();
+    fetchData(true);
   </script>
 </body>
 </html>
