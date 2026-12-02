@@ -85,7 +85,6 @@
     <!-- Header -->
     <header class="bg-gradient-to-r from-sky-500 to-cyan-500 dark:from-slate-800 dark:to-slate-900 dark:border-b dark:border-slate-700 text-white shadow-md sticky top-0 z-30">
       <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
-        <!-- Klik Judul Kembali ke Home sesuai Role -->
         <div onclick="goHome()" class="flex items-center gap-2 cursor-pointer group select-none" title="Kembali ke Beranda">
           <span class="material-icons-round text-3xl group-hover:scale-105 transition">inventory_2</span>
           <div>
@@ -97,7 +96,6 @@
           </div>
         </div>
 
-        <!-- Tombol Tema, Refresh, & Logout -->
         <div class="flex items-center gap-1.5 shrink-0">
           <button onclick="toggleTheme()" id="themeBtn" class="p-2 bg-white/20 hover:bg-white/30 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-full transition" title="Ubah Tema Gelap / Terang">
             <span id="themeIcon" class="material-icons-round text-lg sm:text-xl block">dark_mode</span>
@@ -136,6 +134,47 @@
           </button>
           <button onclick="closeLowStockModal()" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-xs">
             Mengerti
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Pilih Parameter Kolom Export Excel (Checkbox) -->
+    <div id="exportModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+      <div class="bg-white dark:bg-slate-800 border border-sky-200 dark:border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-sky-100 dark:border-slate-700 pb-3 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="material-icons-round text-sky-500 text-2xl">checklist</span>
+            <div>
+              <h3 id="exportModalTitle" class="font-bold text-sm sm:text-base text-slate-800 dark:text-white">Parameter Export Laporan</h3>
+              <p id="exportModalSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400">Centang kolom yang ingin ditampilkan di Excel</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeExportModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+            <span class="material-icons-round">close</span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between text-xs mb-2.5">
+          <span class="font-semibold text-slate-600 dark:text-slate-300">Pilih Kolom:</span>
+          <div class="space-x-2">
+            <button type="button" onclick="setAllExportCheckboxes(true)" class="text-sky-600 dark:text-sky-400 font-semibold hover:underline">Pilih Semua</button>
+            <span class="text-slate-300">|</span>
+            <button type="button" onclick="setAllExportCheckboxes(false)" class="text-slate-500 hover:underline">Reset</button>
+          </div>
+        </div>
+
+        <div id="exportCheckboxList" class="space-y-2 max-h-60 overflow-y-auto p-3 bg-sky-50/60 dark:bg-slate-700/40 rounded-xl border border-sky-100 dark:border-slate-700 text-xs sm:text-sm">
+          <!-- Diisi otomatis via JS -->
+        </div>
+
+        <div class="flex justify-end gap-2 mt-4 pt-3 border-t border-sky-100 dark:border-slate-700">
+          <button type="button" onclick="closeExportModal()" class="px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl">
+            Batal
+          </button>
+          <button type="button" onclick="executeSelectedExport()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-1.5">
+            <span class="material-icons-round text-base">file_download</span>
+            <span>Download Excel (.xlsx)</span>
           </button>
         </div>
       </div>
@@ -226,7 +265,6 @@
                 <input type="number" id="jumlah" min="1" placeholder="0" required class="w-full px-3 py-2 bg-sky-50/60 dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
               </div>
 
-              <!-- Dropdown Keterangan / Lokasi / Teknisi + Opsi Tambah Baru -->
               <div>
                 <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Keterangan / Lokasi / Teknisi</label>
                 <select id="keteranganSelect" onchange="toggleKeteranganCustom()" class="w-full px-3 py-2 bg-sky-50/60 dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
@@ -344,7 +382,7 @@
       <!-- MENU 3: LAPORAN & SISA STOK (ADMIN & USER) -->
       <section id="tabLaporan" class="hidden space-y-5">
         <div class="material-card bg-white dark:bg-slate-800 p-5">
-          <!-- Baris Judul & 2 Tombol Export -->
+          <!-- Baris Judul & 2 Tombol Export (Membuka Modal Ceklist Parameter) -->
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4 border-b border-sky-100 dark:border-slate-700 pb-3">
             <div>
               <h2 class="font-bold text-sky-700 dark:text-sky-400 flex items-center gap-1.5">
@@ -353,16 +391,16 @@
               <p class="text-xs text-slate-500 dark:text-slate-400">Stok berwarna <span class="text-rose-600 dark:text-rose-400 font-bold">merah</span> menandakan sisa stok kurang dari 2</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button onclick="exportExcelAll()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm transition">
+              <button onclick="openExportModal('all')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm transition">
                 <span class="material-icons-round text-base">table_view</span> Export Laporan All
               </button>
-              <button onclick="exportExcelQA()" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm transition">
+              <button onclick="openExportModal('qa')" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm transition">
                 <span class="material-icons-round text-base">fact_check</span> Export Laporan QA
               </button>
             </div>
           </div>
 
-          <!-- Baris Filter Keterangan/Lokasi/Teknisi & Info Sortir -->
+          <!-- Baris Filter Keterangan/Lokasi/Teknisi & Kontrol Sortir -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4 bg-sky-50/70 dark:bg-slate-700/40 p-3 rounded-xl border border-sky-100 dark:border-slate-700">
             <div>
               <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
@@ -464,11 +502,14 @@
       user:  { password: 'user123',  role: 'user',  label: 'USER (VIEWER)' }
     };
 
-    // Daftar tetap item Laporan QA
+    // =========================================================
+    // DAFTAR ITEM LAPORAN QA (20 ITEM)
+    // =========================================================
     const QA_ITEMS = [
       'LF RMG',
       'LF Vemtech',
       'LF ITRON/ACTARIS/SCHLUMBERGER/CANGNAN',
+      'LF ITRON MAGNET DIAFRAGMA',
       'LF ELSTER MAGNET',
       'AMR V2',
       'AMR V3',
@@ -481,20 +522,31 @@
       'AMR ELGAS Datcom AMR 3/5',
       'EVC Mini Elcor',
       'Baterai AMR',
-      'Batery EVC Besar',
       'BATERAI AMR V8.1',
+      'Batery EVC Besar',
       'Modem AMR Robustel',
       'Modem AMR Duratel'
     ];
 
+    // Parameter Kolom yang Tersedia untuk Checkbox Export
+    const EXPORT_COLUMN_DEFS = [
+      { key: 'nama',       labelAll: 'Nama Sparepart',                labelQA: 'Nama Barang',                   width: 36, align: 'left'   },
+      { key: 'masuk',      labelAll: 'Barang Masuk',                  labelQA: 'Barang Masuk',                  width: 15, align: 'center' },
+      { key: 'keluar',     labelAll: 'Barang Keluar',                 labelQA: 'Barang Keluar',                 width: 15, align: 'center' },
+      { key: 'sisa',       labelAll: 'Sisa Stok',                     labelQA: 'Sisa Stok',                     width: 15, align: 'center' },
+      { key: 'tglMasuk',   labelAll: 'Tanggal Masuk',                 labelQA: 'Tanggal Masuk',                 width: 22, align: 'left'   },
+      { key: 'tglKeluar',  labelAll: 'Tanggal Keluar',                labelQA: 'Tanggal Keluar',                width: 22, align: 'left'   },
+      { key: 'keterangan', labelAll: 'Keterangan / Lokasi / Teknisi', labelQA: 'Keterangan / Lokasi / Teknisi', width: 34, align: 'left'   }
+    ];
+
+    let currentExportType = 'all'; // 'all' atau 'qa'
     let currentRole = null;
     let allTransactions = [];
-    let currentStockList = [];      // Semua stok global (untuk dropdown pengambilan & QA)
-    let displayedReportList = [];   // Stok yang sudah difilter & diurutkan pada tabel Laporan
+    let currentStockList = [];
+    let displayedReportList = [];
     let compressedBase64 = '';
     let bulkParsedItems = [];
     
-    // State Sortir Laporan
     let reportSortField = 'nama';
     let reportSortAsc = true;
 
@@ -786,7 +838,6 @@
       modal.classList.remove('flex');
     }
 
-    // Menghitung agregasi stok dari daftar transaksi (bisa global atau terfilter)
     function aggregateStockFromTransactions(txList) {
       const map = {};
       txList.forEach(item => {
@@ -839,6 +890,8 @@
         s.rawTglKeluarList.sort();
         return {
           ...s,
+          tglMasukStr: s.tglMasukList.length ? s.tglMasukList.join(', ') : '-',
+          tglKeluarStr: s.tglKeluarList.length ? s.tglKeluarList.join(', ') : '-',
           sortTglMasuk: s.rawTglMasukList.length ? s.rawTglMasukList[s.rawTglMasukList.length - 1] : '',
           sortTglKeluar: s.rawTglKeluarList.length ? s.rawTglKeluarList[s.rawTglKeluarList.length - 1] : '',
           keteranganStr: s.keteranganList.length ? s.keteranganList.join(', ') : '-'
@@ -883,7 +936,6 @@
         }).join('');
       if (prevSelected) selectEl.value = prevSelected;
 
-      // Isi Dropdown Keterangan pada Form Input & Filter Laporan
       const sortedKet = Array.from(keteranganSet).sort((a, b) => a.localeCompare(b));
 
       const ketSelect = document.getElementById('keteranganSelect');
@@ -901,7 +953,6 @@
         filterKetEl.value = prevFilterKet;
       }
 
-      // Render tabel laporan dengan filter & sortir
       applyReportFilterAndSort();
 
       if (currentRole === 'admin') {
@@ -955,14 +1006,12 @@
     function applyReportFilterAndSort() {
       const selectedKet = document.getElementById('filterKeteranganLaporan').value;
 
-      // Filter transaksi jika Keterangan / Lokasi / Teknisi dipilih
       const filteredTx = selectedKet
         ? allTransactions.filter(t => (t['Keterangan'] || '').trim() === selectedKet)
         : allTransactions;
 
       const list = aggregateStockFromTransactions(filteredTx);
 
-      // Sortir list sesuai field dan arah (terkecil <-> terbesar)
       list.sort((a, b) => {
         let comparison = 0;
         switch (reportSortField) {
@@ -999,8 +1048,6 @@
 
       tbody.innerHTML = displayedReportList.map(s => {
         const isLow = s.sisa < 2;
-        const tglMasukStr = s.tglMasukList.length ? s.tglMasukList.join(', ') : '-';
-        const tglKeluarStr = s.tglKeluarList.length ? s.tglKeluarList.join(', ') : '-';
         return `
           <tr class="hover:bg-sky-50/70 dark:hover:bg-slate-700/50 ${isLow ? 'bg-rose-50/40 dark:bg-rose-950/20' : ''}">
             <td class="p-2.5 font-semibold ${isLow ? 'text-rose-600 dark:text-rose-400' : 'text-slate-700 dark:text-slate-200'}">
@@ -1013,8 +1060,8 @@
                 ${s.sisa}
               </span>
             </td>
-            <td class="p-2.5 text-[11px] text-slate-500 dark:text-slate-400">${tglMasukStr}</td>
-            <td class="p-2.5 text-[11px] text-slate-500 dark:text-slate-400">${tglKeluarStr}</td>
+            <td class="p-2.5 text-[11px] text-slate-500 dark:text-slate-400">${s.tglMasukStr}</td>
+            <td class="p-2.5 text-[11px] text-slate-500 dark:text-slate-400">${s.tglKeluarStr}</td>
             <td class="p-2.5 text-[11px] text-slate-600 dark:text-slate-300">${s.keteranganStr}</td>
           </tr>
         `;
@@ -1435,8 +1482,56 @@
     }
 
     // =========================================================
-    // 2 MENU EXPORT LAPORAN EXCEL (.XLSX)
+    // MODAL CEKLIST PARAMETER EXPORT & PEMBUATAN EXCEL (.XLSX)
     // =========================================================
+    function openExportModal(type) {
+      currentExportType = type; // 'all' atau 'qa'
+
+      if (type === 'all' && displayedReportList.length === 0) {
+        alert('Belum ada data stok untuk di-export.');
+        return;
+      }
+
+      document.getElementById('exportModalTitle').innerText =
+        type === 'qa' ? 'Parameter Export Laporan QA' : 'Parameter Export Laporan All';
+      document.getElementById('exportModalSubtitle').innerText =
+        type === 'qa'
+          ? 'Default Laporan QA: Nama Barang & Sisa Stok (bisa ditambah sesuai ceklist)'
+          : 'Pilih parameter kolom yang ingin disertakan dalam Laporan All';
+
+      const container = document.getElementById('exportCheckboxList');
+      container.innerHTML = EXPORT_COLUMN_DEFS.map(col => {
+        // Default: untuk QA hanya centang 'nama' & 'sisa'; untuk All centang semua
+        const isChecked = (type === 'qa')
+          ? (col.key === 'nama' || col.key === 'sisa')
+          : true;
+        const displayLabel = (type === 'qa') ? col.labelQA : col.labelAll;
+
+        return `
+          <label class="flex items-center gap-2.5 p-2 rounded-lg bg-white dark:bg-slate-800 border border-sky-100 dark:border-slate-700 cursor-pointer hover:bg-sky-50 dark:hover:bg-slate-700/70 transition select-none">
+            <input type="checkbox" name="exportParamCol" value="${col.key}" ${isChecked ? 'checked' : ''} class="w-4 h-4 accent-sky-600 rounded cursor-pointer" />
+            <span class="font-medium text-slate-700 dark:text-slate-200">${displayLabel}</span>
+          </label>
+        `;
+      }).join('');
+
+      const modal = document.getElementById('exportModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeExportModal() {
+      const modal = document.getElementById('exportModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function setAllExportCheckboxes(checked) {
+      document.querySelectorAll('input[name="exportParamCol"]').forEach(cb => {
+        cb.checked = checked;
+      });
+    }
+
     function getFormattedCreatedDate() {
       const months = [
         'January', 'February', 'March', 'April', 'May', 'June',
@@ -1449,79 +1544,125 @@
       return `${dd}/${mmmm}/${yyyy}`;
     }
 
-    // 1. EXPORT LAPORAN ALL
-    function exportExcelAll() {
-      if (displayedReportList.length === 0) {
-        alert('Belum ada data stok untuk di-export.');
+    function getCellValueByColumnKey(itemObj, key) {
+      switch (key) {
+        case 'nama':       return itemObj.nama;
+        case 'masuk':      return itemObj.masuk;
+        case 'keluar':     return itemObj.keluar;
+        case 'sisa':       return itemObj.sisa;
+        case 'tglMasuk':   return itemObj.tglMasukStr;
+        case 'tglKeluar':  return itemObj.tglKeluarStr;
+        case 'keterangan': return itemObj.keteranganStr;
+        default:           return '';
+      }
+    }
+
+    function executeSelectedExport() {
+      const selectedKeys = Array.from(document.querySelectorAll('input[name="exportParamCol"]:checked'))
+        .map(cb => cb.value);
+
+      if (selectedKeys.length === 0) {
+        alert('Silakan pilih minimal 1 parameter kolom untuk di-export.');
         return;
+      }
+
+      const activeCols = EXPORT_COLUMN_DEFS.filter(c => selectedKeys.includes(c.key));
+      const isQA = (currentExportType === 'qa');
+
+      // Siapkan sumber baris data
+      let rowsSource = [];
+      if (isQA) {
+        rowsSource = QA_ITEMS.map(qaName => {
+          const found = currentStockList.find(
+            s => s.nama.trim().toLowerCase() === qaName.trim().toLowerCase()
+          );
+          if (found) {
+            return { ...found, nama: qaName };
+          }
+          return {
+            nama: qaName,
+            masuk: 0,
+            keluar: 0,
+            sisa: 0,
+            tglMasukStr: '-',
+            tglKeluarStr: '-',
+            keteranganStr: '-'
+          };
+        });
+      } else {
+        rowsSource = displayedReportList;
       }
 
       const wb = XLSX.utils.book_new();
       const wsData = [];
-      const selectedKet = document.getElementById('filterKeteranganLaporan').value;
+      const colCount = activeCols.length;
+      const lastColIdx = colCount - 1;
 
-      wsData.push(['LAPORAN INVENTORI SPAREPART TIM AMR']);
-      wsData.push([selectedKet ? `Filter Keterangan/Lokasi/Teknisi: ${selectedKet}` : 'Semua Keterangan / Lokasi / Teknisi']);
-      wsData.push([
-        'Nama Sparepart',
-        'Barang Masuk',
-        'Barang Keluar',
-        'Sisa Stok',
-        'Tanggal Masuk',
-        'Tanggal Keluar',
-        'Keterangan / Lokasi / Teknisi'
-      ]);
+      // Baris 0: Judul Utama
+      const titleRow = new Array(colCount).fill('');
+      titleRow[0] = isQA
+        ? 'LAPORAN STOK SPAREPART QA - TIM AMR'
+        : 'LAPORAN INVENTORI SPAREPART TIM AMR';
+      wsData.push(titleRow);
 
-      displayedReportList.forEach(s => {
-        wsData.push([
-          s.nama,
-          s.masuk,
-          s.keluar,
-          s.sisa,
-          s.tglMasukList.length ? s.tglMasukList.join(', ') : '-',
-          s.tglKeluarList.length ? s.tglKeluarList.join(', ') : '-',
-          s.keteranganStr
-        ]);
+      // Baris 1: Subjudul / Info Filter
+      const subRow = new Array(colCount).fill('');
+      if (!isQA) {
+        const selectedKet = document.getElementById('filterKeteranganLaporan').value;
+        subRow[0] = selectedKet ? `Filter Keterangan/Lokasi/Teknisi: ${selectedKet}` : 'Semua Keterangan / Lokasi / Teknisi';
+      }
+      wsData.push(subRow);
+
+      // Baris 2: Header Kolom Terpilih
+      const headers = activeCols.map(c => isQA ? c.labelQA : c.labelAll);
+      wsData.push(headers);
+
+      // Baris Data
+      rowsSource.forEach(item => {
+        const rowVals = activeCols.map(c => getCellValueByColumnKey(item, c.key));
+        wsData.push(rowVals);
       });
 
-      wsData.push([]);
-      const createdDateText = `Created by Date: ${getFormattedCreatedDate()}`;
-      wsData.push(['', '', '', '', '', '', createdDateText]);
+      // Baris Kosong + Footer Created by Date (dd/mmmm/yyyy)
+      wsData.push(new Array(colCount).fill(''));
+      const footerRow = new Array(colCount).fill('');
+      footerRow[lastColIdx] = `Created by Date: ${getFormattedCreatedDate()}`;
+      wsData.push(footerRow);
 
       const ws = XLSX.utils.aoa_to_sheet(wsData);
 
-      ws['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 6 } },
-        { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } }
-      ];
+      // Merge Judul & Subjudul jika kolom > 1
+      if (colCount > 1) {
+        ws['!merges'] = [
+          { s: { r: 0, c: 0 }, e: { r: 0, c: lastColIdx } },
+          { s: { r: 1, c: 0 }, e: { r: 1, c: lastColIdx } }
+        ];
+      }
 
-      ws['!cols'] = [
-        { wch: 30 },
-        { wch: 14 },
-        { wch: 14 },
-        { wch: 13 },
-        { wch: 22 },
-        { wch: 22 },
-        { wch: 34 }
-      ];
+      // Lebar kolom otomatis (pastikan kolom terakhir cukup lebar untuk Created by Date)
+      ws['!cols'] = activeCols.map((c, idx) => ({
+        wch: idx === lastColIdx ? Math.max(c.width, 32) : c.width
+      }));
 
+      // Styling Judul & Subjudul
       if (ws['A1']) {
         ws['A1'].s = {
-          font: { bold: true, sz: 14, color: { rgb: '0369A1' } },
+          font: { bold: true, sz: 13, color: { rgb: '0369A1' } },
           alignment: { horizontal: 'center', vertical: 'center' }
         };
       }
-      if (ws['A2']) {
+      if (ws['A2'] && wsData[1][0]) {
         ws['A2'].s = {
           font: { italic: true, sz: 10, color: { rgb: '475569' } },
           alignment: { horizontal: 'center', vertical: 'center' }
         };
       }
 
+      // Styling Header Tabel
       const headerStyle = {
         font: { bold: true, color: { rgb: 'FFFFFF' } },
         fill: { fgColor: { rgb: '0284C7' } },
-        alignment: { horizontal: 'center', vertical: 'center' },
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
         border: {
           top: { style: 'thin', color: { rgb: 'CBD5E1' } },
           bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
@@ -1529,23 +1670,27 @@
           right: { style: 'thin', color: { rgb: 'CBD5E1' } }
         }
       };
-      for (let c = 0; c <= 6; c++) {
+      for (let c = 0; c <= lastColIdx; c++) {
         const cellRef = XLSX.utils.encode_cell({ r: 2, c });
         if (ws[cellRef]) ws[cellRef].s = headerStyle;
       }
 
+      // Styling Baris Data (Merah jika Sisa Stok < 2)
       const dataStartRow = 3;
-      const dataEndRow = 3 + displayedReportList.length - 1;
+      const dataEndRow = 3 + rowsSource.length - 1;
       for (let r = dataStartRow; r <= dataEndRow; r++) {
-        const sisaVal = wsData[r][3];
-        const isLow = sisaVal < 2;
-        for (let c = 0; c <= 6; c++) {
+        const item = rowsSource[r - dataStartRow];
+        const isLow = item.sisa < 2;
+
+        for (let c = 0; c <= lastColIdx; c++) {
+          const colDef = activeCols[c];
           const cellRef = XLSX.utils.encode_cell({ r, c });
           if (ws[cellRef]) {
+            const highlightRed = isLow && (colDef.key === 'nama' || colDef.key === 'sisa');
             ws[cellRef].s = {
-              font: (isLow && (c === 0 || c === 3)) ? { bold: true, color: { rgb: 'DC2626' } } : {},
+              font: highlightRed ? { bold: true, color: { rgb: 'DC2626' } } : {},
               alignment: {
-                horizontal: (c === 0 || c >= 4) ? 'left' : 'center',
+                horizontal: colDef.align,
                 vertical: 'center',
                 wrapText: true
               },
@@ -1560,8 +1705,9 @@
         }
       }
 
+      // Styling Footer Created by Date
       const footerRowIndex = wsData.length - 1;
-      const footerCellRef = XLSX.utils.encode_cell({ r: footerRowIndex, c: 6 });
+      const footerCellRef = XLSX.utils.encode_cell({ r: footerRowIndex, c: lastColIdx });
       if (ws[footerCellRef]) {
         ws[footerCellRef].s = {
           font: { bold: true, sz: 11, color: { rgb: '1E293B' } },
@@ -1569,105 +1715,15 @@
         };
       }
 
-      XLSX.utils.book_append_sheet(wb, ws, 'Laporan All AMR');
+      XLSX.utils.book_append_sheet(wb, ws, isQA ? 'Laporan QA' : 'Laporan All AMR');
 
       const fileDate = new Date().toISOString().slice(0, 10);
-      XLSX.writeFile(wb, `Laporan_Inventori_All_AMR_${fileDate}.xlsx`);
-    }
+      const fileName = isQA
+        ? `Laporan_Stok_QA_AMR_${fileDate}.xlsx`
+        : `Laporan_Inventori_All_AMR_${fileDate}.xlsx`;
 
-    // 2. EXPORT LAPORAN UNTUK QA (Hanya Nama Barang & Sisa Stok)
-    function exportExcelQA() {
-      const wb = XLSX.utils.book_new();
-      const wsData = [];
-
-      wsData.push(['LAPORAN STOK SPAREPART QA - TIM AMR']);
-      wsData.push([]);
-      wsData.push(['Nama Barang', 'Sisa Stok']);
-
-      QA_ITEMS.forEach(qaName => {
-        const found = currentStockList.find(
-          s => s.nama.trim().toLowerCase() === qaName.trim().toLowerCase()
-        );
-        const sisaStok = found ? found.sisa : 0;
-        wsData.push([qaName, sisaStok]);
-      });
-
-      wsData.push([]);
-      const createdDateText = `Created by Date: ${getFormattedCreatedDate()}`;
-      wsData.push(['', createdDateText]);
-
-      const ws = XLSX.utils.aoa_to_sheet(wsData);
-
-      ws['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 1 } }
-      ];
-
-      ws['!cols'] = [
-        { wch: 34 },
-        { wch: 28 }
-      ];
-
-      if (ws['A1']) {
-        ws['A1'].s = {
-          font: { bold: true, sz: 13, color: { rgb: '0369A1' } },
-          alignment: { horizontal: 'center', vertical: 'center' }
-        };
-      }
-
-      const headerStyle = {
-        font: { bold: true, color: { rgb: 'FFFFFF' } },
-        fill: { fgColor: { rgb: '0284C7' } },
-        alignment: { horizontal: 'center', vertical: 'center' },
-        border: {
-          top: { style: 'thin', color: { rgb: 'CBD5E1' } },
-          bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
-          left: { style: 'thin', color: { rgb: 'CBD5E1' } },
-          right: { style: 'thin', color: { rgb: 'CBD5E1' } }
-        }
-      };
-      for (let c = 0; c <= 1; c++) {
-        const cellRef = XLSX.utils.encode_cell({ r: 2, c });
-        if (ws[cellRef]) ws[cellRef].s = headerStyle;
-      }
-
-      const dataStartRow = 3;
-      const dataEndRow = 3 + QA_ITEMS.length - 1;
-      for (let r = dataStartRow; r <= dataEndRow; r++) {
-        const sisaVal = wsData[r][1];
-        const isLow = sisaVal < 2;
-        for (let c = 0; c <= 1; c++) {
-          const cellRef = XLSX.utils.encode_cell({ r, c });
-          if (ws[cellRef]) {
-            ws[cellRef].s = {
-              font: isLow ? { bold: true, color: { rgb: 'DC2626' } } : {},
-              alignment: {
-                horizontal: c === 0 ? 'left' : 'center',
-                vertical: 'center'
-              },
-              border: {
-                top: { style: 'thin', color: { rgb: 'E2E8F0' } },
-                bottom: { style: 'thin', color: { rgb: 'E2E8F0' } },
-                left: { style: 'thin', color: { rgb: 'E2E8F0' } },
-                right: { style: 'thin', color: { rgb: 'E2E8F0' } }
-              }
-            };
-          }
-        }
-      }
-
-      const footerRowIndex = wsData.length - 1;
-      const footerCellRef = XLSX.utils.encode_cell({ r: footerRowIndex, c: 1 });
-      if (ws[footerCellRef]) {
-        ws[footerCellRef].s = {
-          font: { bold: true, sz: 11, color: { rgb: '1E293B' } },
-          alignment: { horizontal: 'right', vertical: 'center' }
-        };
-      }
-
-      XLSX.utils.book_append_sheet(wb, ws, 'Laporan QA');
-
-      const fileDate = new Date().toISOString().slice(0, 10);
-      XLSX.writeFile(wb, `Laporan_Stok_QA_AMR_${fileDate}.xlsx`);
+      closeExportModal();
+      XLSX.writeFile(wb, fileName);
     }
   </script>
 </body>
