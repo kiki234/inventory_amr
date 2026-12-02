@@ -10,7 +10,7 @@
       darkMode: 'class'
     }
   </script>
-  <!-- Library SheetJS untuk Export Excel (.xlsx) dengan Styling -->
+  <!-- Library SheetJS untuk Baca & Export Excel (.xlsx) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
   <style>
@@ -26,7 +26,7 @@
   <!-- Header -->
   <header class="bg-gradient-to-r from-sky-500 to-cyan-500 dark:from-slate-800 dark:to-slate-900 dark:border-b dark:border-slate-700 text-white shadow-md sticky top-0 z-30">
     <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between gap-2">
-      <!-- Klik Judul Kembali ke Home (Tab Input) -->
+      <!-- Klik Judul Kembali ke Home -->
       <div onclick="goHome()" class="flex items-center gap-2 cursor-pointer group select-none" title="Kembali ke Home">
         <span class="material-icons-round text-3xl group-hover:scale-105 transition">inventory_2</span>
         <div>
@@ -55,7 +55,7 @@
 
   <!-- Popup Peringatan Stok Dibawah 2 -->
   <div id="lowStockModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-800 rounded-2xl max-w-md w-full p-5 shadow-2xl animate-bounce-once">
+    <div class="bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-800 rounded-2xl max-w-md w-full p-5 shadow-2xl">
       <div class="flex items-center gap-2.5 text-rose-600 dark:text-rose-400 mb-3">
         <span class="material-icons-round text-3xl">warning_amber</span>
         <div>
@@ -96,6 +96,8 @@
 
     <!-- MENU 1: INPUT TRANSAKSI (HOME) -->
     <section id="tabInput" class="space-y-5">
+      
+      <!-- Card 1: Input Satuan -->
       <div class="material-card bg-white dark:bg-slate-800 p-5">
         <div class="flex items-center justify-between mb-4 border-b border-sky-100 dark:border-slate-700 pb-2">
           <h2 id="formTitle" class="font-bold text-sky-700 dark:text-sky-400 flex items-center gap-1.5">
@@ -143,25 +145,33 @@
             </div>
 
             <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Serial Number (SN)</label>
+              <input type="text" id="serialNumber" list="listSN" placeholder="Contoh: SN-2026001 atau -" class="w-full px-3 py-2 bg-sky-50/60 dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+              <datalist id="listSN"></datalist>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
               <div class="flex items-center justify-between mb-1">
                 <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Jumlah (Qty)</label>
                 <span id="sisaStokHint" class="text-[11px] font-bold hidden"></span>
               </div>
               <input type="number" id="jumlah" min="1" placeholder="0" required class="w-full px-3 py-2 bg-sky-50/60 dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
             </div>
+
+            <!-- Dropdown Keterangan / Lokasi / Teknisi + Opsi Tambah Baru -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Keterangan / Lokasi / Teknisi</label>
+              <select id="keteranganSelect" onchange="toggleKeteranganCustom()" class="w-full px-3 py-2 bg-sky-50/60 dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                <option value="">-- Pilih Keterangan / Lokasi / Teknisi --</option>
+                <option value="__NEW__">➕ Tambah Keterangan / Lokasi Baru...</option>
+              </select>
+            </div>
           </div>
 
-          <!-- Dropdown Keterangan / Lokasi / Teknisi + Opsi Tambah Baru -->
-          <div class="space-y-2">
-            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Keterangan / Lokasi / Teknisi</label>
-            <select id="keteranganSelect" onchange="toggleKeteranganCustom()" class="w-full px-3 py-2 bg-sky-50/60 dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
-              <option value="">-- Pilih Keterangan / Lokasi / Teknisi --</option>
-              <option value="__NEW__">➕ Tambah Keterangan / Lokasi Baru...</option>
-            </select>
-            
-            <div id="wrapKeteranganCustom" class="hidden">
-              <input type="text" id="keteranganCustom" placeholder="Ketik keterangan / lokasi / nama teknisi baru..." class="w-full px-3 py-2 bg-emerald-50/60 dark:bg-slate-700 border border-emerald-300 dark:border-emerald-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
-            </div>
+          <div id="wrapKeteranganCustom" class="hidden">
+            <input type="text" id="keteranganCustom" placeholder="Ketik keterangan / lokasi / nama teknisi baru..." class="w-full px-3 py-2 bg-emerald-50/60 dark:bg-slate-700 border border-emerald-300 dark:border-emerald-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
           </div>
 
           <!-- Upload & Kompresi Foto -->
@@ -184,6 +194,58 @@
           </button>
         </form>
       </div>
+
+      <!-- Card 2: Upload Massal via Excel (.xlsx) -->
+      <div class="material-card bg-white dark:bg-slate-800 p-5 border-t-4 border-cyan-500">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="font-bold text-sky-700 dark:text-sky-400 flex items-center gap-1.5 text-sm sm:text-base">
+              <span class="material-icons-round text-cyan-500">upload_file</span> Upload Massal (Format Excel)
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Import banyak transaksi pemasukan/pengambilan sekaligus dari file .xlsx</p>
+          </div>
+          <button type="button" onclick="downloadExcelTemplate()" class="px-3 py-2 bg-cyan-50 hover:bg-cyan-100 dark:bg-slate-700 dark:hover:bg-slate-600 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-slate-600 text-xs font-bold rounded-xl flex items-center gap-1.5 transition">
+            <span class="material-icons-round text-base">file_download</span> Download Template Excel
+          </button>
+        </div>
+
+        <div class="mt-3">
+          <label class="flex flex-col items-center justify-center gap-1.5 px-4 py-4 bg-sky-50/70 dark:bg-slate-700/50 border-2 border-dashed border-cyan-300 dark:border-slate-600 rounded-xl cursor-pointer hover:bg-sky-100/70 dark:hover:bg-slate-700 transition text-center">
+            <span class="material-icons-round text-2xl text-cyan-600 dark:text-cyan-400">table_chart</span>
+            <span id="bulkFileName" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Klik untuk pilih file Excel (.xlsx / .xls)</span>
+            <span class="text-[11px] text-slate-400">Gunakan template di atas agar format kolom sesuai</span>
+            <input type="file" id="bulkExcelInput" accept=".xlsx, .xls" class="hidden" onchange="handleBulkExcelFile(event)" />
+          </label>
+        </div>
+
+        <!-- Preview Data Excel Sebelum Upload -->
+        <div id="bulkPreviewSection" class="hidden mt-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <p id="bulkPreviewCount" class="text-xs font-bold text-emerald-600 dark:text-emerald-400"></p>
+            <button type="button" onclick="clearBulkPreview()" class="text-xs text-rose-500 hover:underline">Batal / Hapus</button>
+          </div>
+          <div class="overflow-x-auto max-h-48 border border-sky-100 dark:border-slate-700 rounded-xl">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead class="bg-sky-100 dark:bg-slate-700 text-sky-800 dark:text-sky-200 sticky top-0">
+                <tr>
+                  <th class="p-2">Tanggal</th>
+                  <th class="p-2">Nama Barang</th>
+                  <th class="p-2">Serial Number</th>
+                  <th class="p-2">Jenis</th>
+                  <th class="p-2 text-center">Qty</th>
+                  <th class="p-2">Keterangan</th>
+                </tr>
+              </thead>
+              <tbody id="bulkPreviewBody" class="divide-y divide-sky-100 dark:divide-slate-700"></tbody>
+            </table>
+          </div>
+          <button type="button" onclick="submitBulkUpload()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition">
+            <span class="material-icons-round text-base">cloud_upload</span>
+            <span>PROSES & SIMPAN SEMUA DATA EXCEL</span>
+          </button>
+        </div>
+      </div>
+
     </section>
 
     <!-- MENU 2: RIWAYAT (5 BARIS PER HALAMAN + PAGINATION) -->
@@ -196,7 +258,7 @@
             </h2>
             <p class="text-xs text-slate-500 dark:text-slate-400">Menampilkan maksimal 5 transaksi per halaman</p>
           </div>
-          <input type="text" id="searchInput" onkeyup="handleSearch()" placeholder="Cari barang / keterangan..." class="px-3 py-1.5 bg-sky-50 dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-sky-400" />
+          <input type="text" id="searchInput" onkeyup="handleSearch()" placeholder="Cari barang / SN / keterangan..." class="px-3 py-1.5 bg-sky-50 dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-sky-400" />
         </div>
 
         <!-- Daftar 5 Baris Riwayat -->
@@ -250,7 +312,7 @@
 
   </main>
 
-  <!-- Bottom Navigation Bar (3 Menu: Input, Riwayat, Laporan) -->
+  <!-- Bottom Navigation Bar -->
   <nav class="fixed bottom-0 inset-x-0 bg-white dark:bg-slate-800 border-t border-sky-100 dark:border-slate-700 shadow-lg z-30">
     <div class="max-w-4xl mx-auto grid grid-cols-3">
       <button onclick="switchTab('input')" id="navInput" class="py-2.5 flex flex-col items-center justify-center text-sky-600 dark:text-sky-400 font-bold border-t-2 border-sky-500">
@@ -275,11 +337,12 @@
 
   <script>
     // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA (BERAKHIRAN /exec)
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxK1RwrrtxZhXRUbkyu3xWYeiOKE4_MtY5WrVscrUnfxfVo3g_3T6lGe0e0f44ur0fj/exec';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwWXenkcGz0TU9vq8Ja5hvD2sKx5rYhdlJ0YcnfH-ZjFBXZFyYzMshhmq2FYkQC917W/exec';
 
     let allTransactions = [];
     let currentStockList = [];
     let compressedBase64 = '';
+    let bulkParsedItems = [];
     
     // Pagination Riwayat
     let currentPage = 1;
@@ -287,7 +350,7 @@
 
     document.getElementById('tanggal').valueAsDate = new Date();
 
-    // Inisialisasi Tema Gelap / Terang dari localStorage
+    // Tema Gelap / Terang
     function initTheme() {
       const savedTheme = localStorage.getItem('amr_theme');
       if (savedTheme === 'dark') {
@@ -307,13 +370,11 @@
       document.getElementById('themeIcon').innerText = isDark ? 'light_mode' : 'dark_mode';
     }
 
-    // Kembali ke Home saat Header Judul diklik
     function goHome() {
       switchTab('input');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // Navigasi 3 Tab Menu
     function switchTab(tab) {
       const tabs = ['input', 'riwayat', 'laporan'];
       tabs.forEach(t => {
@@ -390,7 +451,7 @@
       document.getElementById('loadingOverlay').classList.toggle('flex', show);
     }
 
-    // Kompresi Foto Otomatis di Browser
+    // Kompresi Foto
     function handleImageCompress(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -465,7 +526,6 @@
       return str;
     }
 
-    // Cek dan tampilkan Popup jika sisa stok < 2
     function checkLowStockPopup() {
       const lowItems = currentStockList.filter(s => s.sisa < 2);
       if (lowItems.length === 0) return;
@@ -489,21 +549,23 @@
       modal.classList.remove('flex');
     }
 
-    // Hitung Stok, Tanggal Masuk/Keluar, & Render UI
     function processInventory(showLowStockAlert = false) {
       let totalMasuk = 0;
       let totalKeluar = 0;
       const stockMap = {};
       const keteranganSet = new Set();
+      const snSet = new Set();
 
       allTransactions.forEach(item => {
         const nama = (item['Nama Barang'] || '').trim();
+        const sn = String(item['Serial Number'] || '').trim();
         const qty = Number(item['Jumlah']) || 0;
         const jenis = item['Jenis Transaksi'];
         const tglFormatted = formatShortDate(item['Tanggal']);
         const ket = (item['Keterangan'] || '').trim();
 
         if (ket) keteranganSet.add(ket);
+        if (sn && sn !== '-') snSet.add(sn);
         if (!nama) return;
 
         if (!stockMap[nama]) {
@@ -540,11 +602,11 @@
       document.getElementById('statTotalMasuk').innerText = totalMasuk;
       document.getElementById('statTotalKeluar').innerText = totalKeluar;
 
-      // Isi Datalist untuk mode Pemasukan
-      const datalist = document.getElementById('listBarang');
-      datalist.innerHTML = currentStockList.map(s => `<option value="${s.nama}">`).join('');
+      // Datalist Nama Barang & Serial Number
+      document.getElementById('listBarang').innerHTML = currentStockList.map(s => `<option value="${s.nama}">`).join('');
+      document.getElementById('listSN').innerHTML = Array.from(snSet).map(sn => `<option value="${sn}">`).join('');
 
-      // Isi Dropdown Select untuk mode Pengambilan (Tandai merah jika sisa < 2)
+      // Dropdown Pengambilan
       const selectEl = document.getElementById('namaBarangSelect');
       const prevSelected = selectEl.value;
       selectEl.innerHTML = `<option value="">-- Pilih Sparepart yang Diambil --</option>` +
@@ -554,7 +616,7 @@
         }).join('');
       if (prevSelected) selectEl.value = prevSelected;
 
-      // Isi Dropdown Keterangan / Lokasi / Teknisi
+      // Dropdown Keterangan
       const ketSelect = document.getElementById('keteranganSelect');
       const prevKet = ketSelect.value;
       const sortedKet = Array.from(keteranganSet).sort((a, b) => a.localeCompare(b));
@@ -563,7 +625,7 @@
         `<option value="__NEW__" class="font-bold text-emerald-700">➕ Tambah Keterangan / Lokasi Baru...</option>`;
       if (prevKet && prevKet !== '__NEW__') ketSelect.value = prevKet;
 
-      // Render Tabel Laporan Stok (Font merah jika sisa stok < 2)
+      // Render Tabel Laporan Stok
       const tbody = document.getElementById('stockTableBody');
       if (currentStockList.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">Belum ada data stok</td></tr>`;
@@ -608,7 +670,7 @@
       renderHistory();
     }
 
-    // Render Riwayat Transaksi dengan Batas 5 Baris + Pagination
+    // Render Riwayat Transaksi (5 Baris + Pagination + Serial Number)
     function renderHistory() {
       const keyword = document.getElementById('searchInput').value.toLowerCase();
       const container = document.getElementById('historyList');
@@ -616,6 +678,7 @@
 
       const filtered = [...allTransactions].reverse().filter(item =>
         (item['Nama Barang'] || '').toLowerCase().includes(keyword) ||
+        String(item['Serial Number'] || '').toLowerCase().includes(keyword) ||
         (item['Keterangan'] || '').toLowerCase().includes(keyword)
       );
 
@@ -640,6 +703,7 @@
       container.innerHTML = paginatedItems.map(item => {
         const isMasuk = item['Jenis Transaksi'] === 'Pemasukan';
         const tgl = formatShortDate(item['Tanggal']);
+        const sn = item['Serial Number'] || '-';
         const foto = item['Foto URL'];
 
         return `
@@ -656,7 +720,7 @@
                     ${isMasuk ? '+' : '-'}${item['Jumlah']} (${item['Jenis Transaksi']})
                   </span>
                 </div>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Tanggal: ${tgl}</p>
+                <p class="text-[11px] text-sky-700 dark:text-sky-300 font-medium mt-0.5">SN: ${sn} • Tgl: ${tgl}</p>
                 <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">${item['Keterangan'] || '-'}</p>
               </div>
             </div>
@@ -664,7 +728,7 @@
               <button onclick="prepareEdit(${item.rowIndex})" class="p-1.5 text-sky-600 dark:text-sky-400 hover:bg-sky-100 dark:hover:bg-slate-600 rounded-lg" title="Edit">
                 <span class="material-icons-round text-base">edit</span>
               </button>
-              <button onclick="deleteItem(${item.rowIndex})" class="p-1.5 text-rose-500 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-slate-600 rounded-lg" title="Hapus (Beserta Foto & Folder Kosong)">
+              <button onclick="deleteItem(${item.rowIndex})" class="p-1.5 text-rose-500 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-slate-600 rounded-lg" title="Hapus">
                 <span class="material-icons-round text-base">delete</span>
               </button>
             </div>
@@ -673,7 +737,7 @@
       }).join('');
     }
 
-    // Simpan / Update Data
+    // Simpan / Update Transaksi Satuan
     document.getElementById('inventoryForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       const rowIndex = document.getElementById('rowIndex').value;
@@ -697,6 +761,7 @@
         rowIndex: rowIndex,
         tanggal: document.getElementById('tanggal').value,
         namaBarang: namaBarang.trim(),
+        serialNumber: document.getElementById('serialNumber').value.trim() || '-',
         jenis: jenis,
         jumlah: document.getElementById('jumlah').value,
         keterangan: keteranganFinal,
@@ -717,7 +782,6 @@
         const json = await res.json();
         if (json.status === 'success') {
           resetForm();
-          // Tampilkan popup stok menipis jika transaksi adalah Pengambilan
           await fetchData(jenis === 'Pengambilan');
         } else {
           alert('Error: ' + json.message);
@@ -750,6 +814,7 @@
         document.getElementById('namaBarangText').value = item['Nama Barang'];
       }
 
+      document.getElementById('serialNumber').value = item['Serial Number'] || '';
       document.getElementById('jumlah').value = item['Jumlah'];
 
       const ketVal = (item['Keterangan'] || '').trim();
@@ -779,7 +844,6 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // Hapus Data + Foto Dokumentasi + Folder Kosong di Drive
     async function deleteItem(rowIndex) {
       if (!confirm('Yakin ingin menghapus transaksi ini? Foto dokumentasi (serta folder jika kosong) juga akan ikut terhapus.')) return;
       showLoading(true, 'Menghapus data & dokumentasi...');
@@ -827,6 +891,183 @@
       document.getElementById('photoModal').classList.add('flex');
     }
 
+    // =========================================================
+    // FITUR TEMPLATE EXCEL & UPLOAD MASSAL (.XLSX)
+    // =========================================================
+    function downloadExcelTemplate() {
+      const wb = XLSX.utils.book_new();
+      const todayStr = new Date().toISOString().slice(0, 10);
+
+      // Sheet 1: Template Data
+      const templateRows = [
+        ['Tanggal', 'Nama Barang', 'Serial Number', 'Jenis Transaksi', 'Jumlah', 'Keterangan'],
+        [todayStr, 'Baterai Lithium 3.6V', 'SN-BAT-001', 'Pemasukan', 10, 'Stok Gudang Cirebon'],
+        [todayStr, 'Modem GSM AMR', 'SN-MDM-8821', 'Pemasukan', 5, 'Pengadaan Baru'],
+        [todayStr, 'Baterai Lithium 3.6V', 'SN-BAT-001', 'Pengambilan', 2, 'Penggantian AMR PT Citra']
+      ];
+
+      const ws = XLSX.utils.aoa_to_sheet(templateRows);
+      ws['!cols'] = [
+        { wch: 15 },
+        { wch: 28 },
+        { wch: 20 },
+        { wch: 18 },
+        { wch: 10 },
+        { wch: 32 }
+      ];
+
+      // Styling Header Template
+      const headerStyle = {
+        font: { bold: true, color: { rgb: 'FFFFFF' } },
+        fill: { fgColor: { rgb: '0284C7' } },
+        alignment: { horizontal: 'center', vertical: 'center' }
+      };
+      for (let c = 0; c <= 5; c++) {
+        const ref = XLSX.utils.encode_cell({ r: 0, c });
+        if (ws[ref]) ws[ref].s = headerStyle;
+      }
+
+      XLSX.utils.book_append_sheet(wb, ws, 'Template_Input');
+
+      // Sheet 2: Panduan Pengisian
+      const guideRows = [
+        ['PANDUAN PENGISIAN TEMPLATE UPLOAD MASSAL INVENTORI AMR'],
+        [''],
+        ['Kolom', 'Keterangan / Format Wajib'],
+        ['Tanggal', 'Format YYYY-MM-DD (Contoh: 2026-12-02) atau format tanggal Excel standar'],
+        ['Nama Barang', 'Nama sparepart (Wajib diisi)'],
+        ['Serial Number', 'Nomor seri barang (Isi "-" jika tidak memiliki serial number)'],
+        ['Jenis Transaksi', 'Wajib diisi tepat dengan kata: Pemasukan atau Pengambilan'],
+        ['Jumlah', 'Angka bulat positif (Contoh: 5)'],
+        ['Keterangan', 'Lokasi pemasangan / nama pelanggan / nama teknisi']
+      ];
+      const wsGuide = XLSX.utils.aoa_to_sheet(guideRows);
+      wsGuide['!cols'] = [{ wch: 20 }, { wch: 65 }];
+      if (wsGuide['A1']) wsGuide['A1'].s = { font: { bold: true, sz: 12, color: { rgb: '0369A1' } } };
+      XLSX.utils.book_append_sheet(wb, wsGuide, 'Panduan');
+
+      XLSX.writeFile(wb, 'Template_Upload_Inventori_AMR.xlsx');
+    }
+
+    // Konversi nilai tanggal dari Excel (Serial Number Excel atau String) ke YYYY-MM-DD
+    function parseExcelDate(val) {
+      if (!val) return new Date().toISOString().slice(0, 10);
+      if (typeof val === 'number') {
+        const utcDays = Math.floor(val - 25569);
+        const dateObj = new Date(utcDays * 86400 * 1000);
+        return dateObj.toISOString().slice(0, 10);
+      }
+      const str = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+        return str.substring(0, 10);
+      }
+      if (/^\d{2}\/\d{2}\/\d{4}$/.test(str)) {
+        const [dd, mm, yyyy] = str.split('/');
+        return `${yyyy}-${mm}-${dd}`;
+      }
+      return str;
+    }
+
+    function handleBulkExcelFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      document.getElementById('bulkFileName').innerText = file.name;
+      const reader = new FileReader();
+
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+          bulkParsedItems = [];
+          jsonRows.forEach(row => {
+            const nama = String(row['Nama Barang'] || row['nama barang'] || '').trim();
+            if (!nama) return;
+
+            const rawJenis = String(row['Jenis Transaksi'] || row['jenis transaksi'] || 'Pemasukan').trim().toLowerCase();
+            const jenis = rawJenis.includes('ambil') || rawJenis.includes('keluar') ? 'Pengambilan' : 'Pemasukan';
+
+            bulkParsedItems.push({
+              tanggal: parseExcelDate(row['Tanggal'] || row['tanggal']),
+              namaBarang: nama,
+              serialNumber: String(row['Serial Number'] || row['serial number'] || '-').trim() || '-',
+              jenis: jenis,
+              jumlah: Number(row['Jumlah'] || row['jumlah']) || 1,
+              keterangan: String(row['Keterangan'] || row['keterangan'] || '').trim()
+            });
+          });
+
+          if (bulkParsedItems.length === 0) {
+            alert('Tidak ditemukan baris data yang valid pada file Excel tersebut. Pastikan header sesuai template.');
+            clearBulkPreview();
+            return;
+          }
+
+          document.getElementById('bulkPreviewCount').innerText = `✓ Ditemukan ${bulkParsedItems.length} baris siap diunggah:`;
+          document.getElementById('bulkPreviewBody').innerHTML = bulkParsedItems.map(item => `
+            <tr>
+              <td class="p-2">${item.tanggal}</td>
+              <td class="p-2 font-semibold">${item.namaBarang}</td>
+              <td class="p-2">${item.serialNumber}</td>
+              <td class="p-2 font-bold ${item.jenis === 'Pemasukan' ? 'text-emerald-600' : 'text-amber-600'}">${item.jenis}</td>
+              <td class="p-2 text-center">${item.jumlah}</td>
+              <td class="p-2">${item.keterangan || '-'}</td>
+            </tr>
+          `).join('');
+
+          document.getElementById('bulkPreviewSection').classList.remove('hidden');
+        } catch (err) {
+          alert('Gagal membaca file Excel: ' + err);
+        }
+      };
+
+      reader.readAsArrayBuffer(file);
+    }
+
+    function clearBulkPreview() {
+      bulkParsedItems = [];
+      document.getElementById('bulkExcelInput').value = '';
+      document.getElementById('bulkFileName').innerText = 'Klik untuk pilih file Excel (.xlsx / .xls)';
+      document.getElementById('bulkPreviewSection').classList.add('hidden');
+    }
+
+    async function submitBulkUpload() {
+      if (bulkParsedItems.length === 0) return;
+      showLoading(true, `Mengunggah ${bulkParsedItems.length} data Excel...`);
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
+          body: JSON.stringify({
+            action: 'bulkCreate',
+            items: bulkParsedItems
+          })
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          alert(json.message);
+          clearBulkPreview();
+          await fetchData(true);
+        } else {
+          alert('Error: ' + json.message);
+        }
+      } catch (err) {
+        alert('Gagal upload massal: ' + err);
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    // =========================================================
+    // EXPORT LAPORAN EXCEL (.XLSX)
+    // =========================================================
     function getFormattedCreatedDate() {
       const months = [
         'January', 'February', 'March', 'April', 'May', 'June',
@@ -839,7 +1080,6 @@
       return `${dd}/${mmmm}/${yyyy}`;
     }
 
-    // Export Laporan ke File Excel (.xlsx)
     function exportExcel() {
       if (currentStockList.length === 0) {
         alert('Belum ada data stok untuk di-export.');
