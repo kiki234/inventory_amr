@@ -164,9 +164,7 @@
           </div>
         </div>
 
-        <div id="exportCheckboxList" class="space-y-2 max-h-60 overflow-y-auto p-3 bg-sky-50/60 dark:bg-slate-700/40 rounded-xl border border-sky-100 dark:border-slate-700 text-xs sm:text-sm">
-          <!-- Diisi otomatis via JS -->
-        </div>
+        <div id="exportCheckboxList" class="space-y-2 max-h-60 overflow-y-auto p-3 bg-sky-50/60 dark:bg-slate-700/40 rounded-xl border border-sky-100 dark:border-slate-700 text-xs sm:text-sm"></div>
 
         <div class="flex justify-end gap-2 mt-4 pt-3 border-t border-sky-100 dark:border-slate-700">
           <button type="button" onclick="closeExportModal()" class="px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl">
@@ -175,6 +173,32 @@
           <button type="button" onclick="executeSelectedExport()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-1.5">
             <span class="material-icons-round text-base">file_download</span>
             <span>Download Excel (.xlsx)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Pilih Transaksi untuk Diedit saat Klik Nama Barang di Laporan (Khusus Admin) -->
+    <div id="editFromReportModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+      <div class="bg-white dark:bg-slate-800 border border-sky-200 dark:border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-sky-100 dark:border-slate-700 pb-3 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="material-icons-round text-amber-500 text-2xl">edit_note</span>
+            <div>
+              <h3 id="editReportItemTitle" class="font-bold text-sm sm:text-base text-slate-800 dark:text-white">Pilih Transaksi untuk Diedit</h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Terdapat beberapa riwayat transaksi untuk item ini:</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeEditFromReportModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+            <span class="material-icons-round">close</span>
+          </button>
+        </div>
+
+        <div id="editReportTxList" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+
+        <div class="flex justify-end mt-4 pt-3 border-t border-sky-100 dark:border-slate-700">
+          <button type="button" onclick="closeEditFromReportModal()" class="px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl">
+            Tutup
           </button>
         </div>
       </div>
@@ -382,13 +406,15 @@
       <!-- MENU 3: LAPORAN & SISA STOK (ADMIN & USER) -->
       <section id="tabLaporan" class="hidden space-y-5">
         <div class="material-card bg-white dark:bg-slate-800 p-5">
-          <!-- Baris Judul & 2 Tombol Export (Membuka Modal Ceklist Parameter) -->
+          <!-- Baris Judul & 2 Tombol Export -->
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4 border-b border-sky-100 dark:border-slate-700 pb-3">
             <div>
               <h2 class="font-bold text-sky-700 dark:text-sky-400 flex items-center gap-1.5">
                 <span class="material-icons-round text-sky-500">assessment</span> Laporan Sisa Stok Sparepart
               </h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Stok berwarna <span class="text-rose-600 dark:text-rose-400 font-bold">merah</span> menandakan sisa stok kurang dari 2</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                Stok berwarna <span class="text-rose-600 dark:text-rose-400 font-bold">merah</span> menandakan sisa stok kurang dari 2<span id="adminClickHint" class="hidden text-sky-600 dark:text-sky-400 font-semibold"> • Klik nama sparepart untuk Edit</span>
+              </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button onclick="openExportModal('all')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm transition">
@@ -539,7 +565,7 @@
       { key: 'keterangan', labelAll: 'Keterangan / Lokasi / Teknisi', labelQA: 'Keterangan / Lokasi / Teknisi', width: 34, align: 'left'   }
     ];
 
-    let currentExportType = 'all'; // 'all' atau 'qa'
+    let currentExportType = 'all';
     let currentRole = null;
     let allTransactions = [];
     let currentStockList = [];
@@ -554,6 +580,16 @@
     const rowsPerPage = 5;
 
     document.getElementById('tanggal').valueAsDate = new Date();
+
+    // Helper escape attribute HTML aman untuk nama sparepart bertanda kutip/slash
+    function escapeAttr(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
 
     // Tema Gelap / Terang
     function initTheme() {
@@ -612,6 +648,7 @@
       const navInput = document.getElementById('navInput');
       const navRiwayat = document.getElementById('navRiwayat');
       const navGrid = document.getElementById('bottomNavGrid');
+      const adminClickHint = document.getElementById('adminClickHint');
 
       if (role === 'admin') {
         badge.innerText = 'ADMIN';
@@ -619,6 +656,7 @@
         navInput.classList.remove('hidden');
         navRiwayat.classList.remove('hidden');
         navGrid.className = 'max-w-5xl mx-auto grid grid-cols-3';
+        if (adminClickHint) adminClickHint.classList.remove('hidden');
         switchTab('input');
         fetchData(true);
       } else {
@@ -627,6 +665,7 @@
         navInput.classList.add('hidden');
         navRiwayat.classList.add('hidden');
         navGrid.className = 'max-w-5xl mx-auto grid grid-cols-1';
+        if (adminClickHint) adminClickHint.classList.add('hidden');
         switchTab('laporan');
         fetchData(false);
       }
@@ -924,15 +963,15 @@
       document.getElementById('statTotalMasuk').innerText = totalMasuk;
       document.getElementById('statTotalKeluar').innerText = totalKeluar;
 
-      document.getElementById('listBarang').innerHTML = currentStockList.map(s => `<option value="${s.nama}">`).join('');
-      document.getElementById('listSN').innerHTML = Array.from(snSet).map(sn => `<option value="${sn}">`).join('');
+      document.getElementById('listBarang').innerHTML = currentStockList.map(s => `<option value="${escapeAttr(s.nama)}">`).join('');
+      document.getElementById('listSN').innerHTML = Array.from(snSet).map(sn => `<option value="${escapeAttr(sn)}">`).join('');
 
       const selectEl = document.getElementById('namaBarangSelect');
       const prevSelected = selectEl.value;
       selectEl.innerHTML = `<option value="">-- Pilih Sparepart yang Diambil --</option>` +
         currentStockList.map(s => {
           const lowMark = s.sisa < 2 ? ' ⚠️ [STOK MENIPIS]' : '';
-          return `<option value="${s.nama}" class="${s.sisa < 2 ? 'text-rose-600 font-bold' : ''}">${s.nama} (Sisa: ${s.sisa})${lowMark}</option>`;
+          return `<option value="${escapeAttr(s.nama)}" class="${s.sisa < 2 ? 'text-rose-600 font-bold' : ''}">${s.nama} (Sisa: ${s.sisa})${lowMark}</option>`;
         }).join('');
       if (prevSelected) selectEl.value = prevSelected;
 
@@ -941,14 +980,14 @@
       const ketSelect = document.getElementById('keteranganSelect');
       const prevKet = ketSelect.value;
       ketSelect.innerHTML = `<option value="">-- Pilih Keterangan / Lokasi / Teknisi --</option>` +
-        sortedKet.map(k => `<option value="${k}">${k}</option>`).join('') +
+        sortedKet.map(k => `<option value="${escapeAttr(k)}">${k}</option>`).join('') +
         `<option value="__NEW__" class="font-bold text-emerald-700">➕ Tambah Keterangan / Lokasi Baru...</option>`;
       if (prevKet && prevKet !== '__NEW__') ketSelect.value = prevKet;
 
       const filterKetEl = document.getElementById('filterKeteranganLaporan');
       const prevFilterKet = filterKetEl.value;
       filterKetEl.innerHTML = `<option value="">Semua Keterangan / Lokasi / Teknisi</option>` +
-        sortedKet.map(k => `<option value="${k}">${k}</option>`).join('');
+        sortedKet.map(k => `<option value="${escapeAttr(k)}">${k}</option>`).join('');
       if (prevFilterKet && sortedKet.includes(prevFilterKet)) {
         filterKetEl.value = prevFilterKet;
       }
@@ -965,7 +1004,7 @@
     }
 
     // =========================================================
-    // FILTER & SORTIR MENU LAPORAN
+    // FILTER, SORTIR, & KLIK EDIT PADA MENU LAPORAN
     // =========================================================
     function sortByColumn(field) {
       if (reportSortField === field) {
@@ -1046,12 +1085,21 @@
         return;
       }
 
-      tbody.innerHTML = displayedReportList.map(s => {
+      const isAdmin = (currentRole === 'admin');
+
+      tbody.innerHTML = displayedReportList.map((s, idx) => {
         const isLow = s.sisa < 2;
+        const nameCellContent = isAdmin
+          ? `<button type="button" onclick="handleReportItemClick(${idx})" class="text-left inline-flex items-center gap-1 hover:underline decoration-sky-500 underline-offset-2 group focus:outline-none" title="Klik untuk edit transaksi ${escapeAttr(s.nama)}">
+               <span>${s.nama} ${isLow ? '⚠️' : ''}</span>
+               <span class="material-icons-round text-[14px] text-sky-500 opacity-70 group-hover:opacity-100">edit</span>
+             </button>`
+          : `${s.nama} ${isLow ? '⚠️' : ''}`;
+
         return `
           <tr class="hover:bg-sky-50/70 dark:hover:bg-slate-700/50 ${isLow ? 'bg-rose-50/40 dark:bg-rose-950/20' : ''}">
             <td class="p-2.5 font-semibold ${isLow ? 'text-rose-600 dark:text-rose-400' : 'text-slate-700 dark:text-slate-200'}">
-              ${s.nama} ${isLow ? '⚠️' : ''}
+              ${nameCellContent}
             </td>
             <td class="p-2.5 text-center text-emerald-600 dark:text-emerald-400 font-medium">+${s.masuk}</td>
             <td class="p-2.5 text-center text-amber-600 dark:text-amber-400 font-medium">-${s.keluar}</td>
@@ -1066,6 +1114,67 @@
           </tr>
         `;
       }).join('');
+    }
+
+    // Handler klik nama sparepart di tabel Laporan (Khusus Admin)
+    function handleReportItemClick(index) {
+      if (currentRole !== 'admin') return;
+      const stockItem = displayedReportList[index];
+      if (!stockItem) return;
+
+      const selectedKet = document.getElementById('filterKeteranganLaporan').value;
+
+      // Cari transaksi yang cocok dengan nama sparepart (& filter keterangan jika aktif)
+      const matchingTx = [...allTransactions].reverse().filter(t => {
+        const matchNama = (t['Nama Barang'] || '').trim() === stockItem.nama;
+        const matchKet = selectedKet ? (t['Keterangan'] || '').trim() === selectedKet : true;
+        return matchNama && matchKet;
+      });
+
+      if (matchingTx.length === 0) return;
+
+      // Jika hanya ada 1 transaksi, langsung buka form Edit
+      if (matchingTx.length === 1) {
+        prepareEdit(matchingTx[0].rowIndex);
+        return;
+      }
+
+      // Jika lebih dari 1 transaksi, tampilkan modal pemilih transaksi
+      document.getElementById('editReportItemTitle').innerText = `Edit: ${stockItem.nama}`;
+      const listContainer = document.getElementById('editReportTxList');
+      listContainer.innerHTML = matchingTx.map(tx => {
+        const isMasuk = tx['Jenis Transaksi'] === 'Pemasukan';
+        const tgl = formatShortDate(tx['Tanggal']);
+        const sn = tx['Serial Number'] || '-';
+        const ket = tx['Keterangan'] || '-';
+        return `
+          <div class="p-3 rounded-xl border border-sky-100 dark:border-slate-700 bg-sky-50/50 dark:bg-slate-700/50 flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${isMasuk ? 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300'}">
+                  ${isMasuk ? '+' : '-'}${tx['Jumlah']} (${tx['Jenis Transaksi']})
+                </span>
+                <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">${tgl}</span>
+              </div>
+              <p class="text-[11px] text-sky-700 dark:text-sky-300 mt-1">SN: ${sn}</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Ket: ${ket}</p>
+            </div>
+            <button type="button" onclick="closeEditFromReportModal(); prepareEdit(${tx.rowIndex});" class="px-3 py-1.5 bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold rounded-lg flex items-center gap-1 shrink-0 shadow-xs">
+              <span class="material-icons-round text-sm">edit</span> Edit
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      const modal = document.getElementById('editFromReportModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditFromReportModal() {
+      const modal = document.getElementById('editFromReportModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
     }
 
     // =========================================================
@@ -1485,7 +1594,7 @@
     // MODAL CEKLIST PARAMETER EXPORT & PEMBUATAN EXCEL (.XLSX)
     // =========================================================
     function openExportModal(type) {
-      currentExportType = type; // 'all' atau 'qa'
+      currentExportType = type;
 
       if (type === 'all' && displayedReportList.length === 0) {
         alert('Belum ada data stok untuk di-export.');
@@ -1501,7 +1610,6 @@
 
       const container = document.getElementById('exportCheckboxList');
       container.innerHTML = EXPORT_COLUMN_DEFS.map(col => {
-        // Default: untuk QA hanya centang 'nama' & 'sisa'; untuk All centang semua
         const isChecked = (type === 'qa')
           ? (col.key === 'nama' || col.key === 'sisa')
           : true;
@@ -1569,7 +1677,6 @@
       const activeCols = EXPORT_COLUMN_DEFS.filter(c => selectedKeys.includes(c.key));
       const isQA = (currentExportType === 'qa');
 
-      // Siapkan sumber baris data
       let rowsSource = [];
       if (isQA) {
         rowsSource = QA_ITEMS.map(qaName => {
@@ -1598,14 +1705,12 @@
       const colCount = activeCols.length;
       const lastColIdx = colCount - 1;
 
-      // Baris 0: Judul Utama
       const titleRow = new Array(colCount).fill('');
       titleRow[0] = isQA
         ? 'LAPORAN STOK SPAREPART QA - TIM AMR'
         : 'LAPORAN INVENTORI SPAREPART TIM AMR';
       wsData.push(titleRow);
 
-      // Baris 1: Subjudul / Info Filter
       const subRow = new Array(colCount).fill('');
       if (!isQA) {
         const selectedKet = document.getElementById('filterKeteranganLaporan').value;
@@ -1613,17 +1718,14 @@
       }
       wsData.push(subRow);
 
-      // Baris 2: Header Kolom Terpilih
       const headers = activeCols.map(c => isQA ? c.labelQA : c.labelAll);
       wsData.push(headers);
 
-      // Baris Data
       rowsSource.forEach(item => {
         const rowVals = activeCols.map(c => getCellValueByColumnKey(item, c.key));
         wsData.push(rowVals);
       });
 
-      // Baris Kosong + Footer Created by Date (dd/mmmm/yyyy)
       wsData.push(new Array(colCount).fill(''));
       const footerRow = new Array(colCount).fill('');
       footerRow[lastColIdx] = `Created by Date: ${getFormattedCreatedDate()}`;
@@ -1631,7 +1733,6 @@
 
       const ws = XLSX.utils.aoa_to_sheet(wsData);
 
-      // Merge Judul & Subjudul jika kolom > 1
       if (colCount > 1) {
         ws['!merges'] = [
           { s: { r: 0, c: 0 }, e: { r: 0, c: lastColIdx } },
@@ -1639,12 +1740,10 @@
         ];
       }
 
-      // Lebar kolom otomatis (pastikan kolom terakhir cukup lebar untuk Created by Date)
       ws['!cols'] = activeCols.map((c, idx) => ({
         wch: idx === lastColIdx ? Math.max(c.width, 32) : c.width
       }));
 
-      // Styling Judul & Subjudul
       if (ws['A1']) {
         ws['A1'].s = {
           font: { bold: true, sz: 13, color: { rgb: '0369A1' } },
@@ -1658,7 +1757,6 @@
         };
       }
 
-      // Styling Header Tabel
       const headerStyle = {
         font: { bold: true, color: { rgb: 'FFFFFF' } },
         fill: { fgColor: { rgb: '0284C7' } },
@@ -1675,7 +1773,6 @@
         if (ws[cellRef]) ws[cellRef].s = headerStyle;
       }
 
-      // Styling Baris Data (Merah jika Sisa Stok < 2)
       const dataStartRow = 3;
       const dataEndRow = 3 + rowsSource.length - 1;
       for (let r = dataStartRow; r <= dataEndRow; r++) {
@@ -1705,7 +1802,6 @@
         }
       }
 
-      // Styling Footer Created by Date
       const footerRowIndex = wsData.length - 1;
       const footerCellRef = XLSX.utils.encode_cell({ r: footerRowIndex, c: lastColIdx });
       if (ws[footerCellRef]) {
