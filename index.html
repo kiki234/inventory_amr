@@ -202,7 +202,7 @@
             <h2 class="font-bold text-sky-700 dark:text-sky-400 flex items-center gap-1.5 text-sm sm:text-base">
               <span class="material-icons-round text-cyan-500">upload_file</span> Upload Massal (Format Excel)
             </h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Import banyak transaksi pemasukan/pengambilan sekaligus dari file .xlsx</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Import banyak transaksi sekaligus menggunakan template Excel</p>
           </div>
           <button type="button" onclick="downloadExcelTemplate()" class="px-3 py-2 bg-cyan-50 hover:bg-cyan-100 dark:bg-slate-700 dark:hover:bg-slate-600 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-slate-600 text-xs font-bold rounded-xl flex items-center gap-1.5 transition">
             <span class="material-icons-round text-base">file_download</span> Download Template Excel
@@ -213,7 +213,7 @@
           <label class="flex flex-col items-center justify-center gap-1.5 px-4 py-4 bg-sky-50/70 dark:bg-slate-700/50 border-2 border-dashed border-cyan-300 dark:border-slate-600 rounded-xl cursor-pointer hover:bg-sky-100/70 dark:hover:bg-slate-700 transition text-center">
             <span class="material-icons-round text-2xl text-cyan-600 dark:text-cyan-400">table_chart</span>
             <span id="bulkFileName" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Klik untuk pilih file Excel (.xlsx / .xls)</span>
-            <span class="text-[11px] text-slate-400">Gunakan template di atas agar format kolom sesuai</span>
+            <span class="text-[11px] text-slate-400">Kolom: Tanggal | Jenis Transaksi (Pemasukan / Pengambilan) | Nama Sparepart | Serial Number | Jumlah | Keterangan/Lokasi</span>
             <input type="file" id="bulkExcelInput" accept=".xlsx, .xls" class="hidden" onchange="handleBulkExcelFile(event)" />
           </label>
         </div>
@@ -229,11 +229,11 @@
               <thead class="bg-sky-100 dark:bg-slate-700 text-sky-800 dark:text-sky-200 sticky top-0">
                 <tr>
                   <th class="p-2">Tanggal</th>
-                  <th class="p-2">Nama Barang</th>
+                  <th class="p-2">Jenis Transaksi</th>
+                  <th class="p-2">Nama Sparepart</th>
                   <th class="p-2">Serial Number</th>
-                  <th class="p-2">Jenis</th>
-                  <th class="p-2 text-center">Qty</th>
-                  <th class="p-2">Keterangan</th>
+                  <th class="p-2 text-center">Jumlah</th>
+                  <th class="p-2">Keterangan/Lokasi</th>
                 </tr>
               </thead>
               <tbody id="bulkPreviewBody" class="divide-y divide-sky-100 dark:divide-slate-700"></tbody>
@@ -602,11 +602,9 @@
       document.getElementById('statTotalMasuk').innerText = totalMasuk;
       document.getElementById('statTotalKeluar').innerText = totalKeluar;
 
-      // Datalist Nama Barang & Serial Number
       document.getElementById('listBarang').innerHTML = currentStockList.map(s => `<option value="${s.nama}">`).join('');
       document.getElementById('listSN').innerHTML = Array.from(snSet).map(sn => `<option value="${sn}">`).join('');
 
-      // Dropdown Pengambilan
       const selectEl = document.getElementById('namaBarangSelect');
       const prevSelected = selectEl.value;
       selectEl.innerHTML = `<option value="">-- Pilih Sparepart yang Diambil --</option>` +
@@ -616,7 +614,6 @@
         }).join('');
       if (prevSelected) selectEl.value = prevSelected;
 
-      // Dropdown Keterangan
       const ketSelect = document.getElementById('keteranganSelect');
       const prevKet = ketSelect.value;
       const sortedKet = Array.from(keteranganSet).sort((a, b) => a.localeCompare(b));
@@ -625,7 +622,6 @@
         `<option value="__NEW__" class="font-bold text-emerald-700">➕ Tambah Keterangan / Lokasi Baru...</option>`;
       if (prevKet && prevKet !== '__NEW__') ketSelect.value = prevKet;
 
-      // Render Tabel Laporan Stok
       const tbody = document.getElementById('stockTableBody');
       if (currentStockList.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">Belum ada data stok</td></tr>`;
@@ -670,7 +666,6 @@
       renderHistory();
     }
 
-    // Render Riwayat Transaksi (5 Baris + Pagination + Serial Number)
     function renderHistory() {
       const keyword = document.getElementById('searchInput').value.toLowerCase();
       const container = document.getElementById('historyList');
@@ -737,7 +732,6 @@
       }).join('');
     }
 
-    // Simpan / Update Transaksi Satuan
     document.getElementById('inventoryForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       const rowIndex = document.getElementById('rowIndex').value;
@@ -892,31 +886,37 @@
     }
 
     // =========================================================
-    // FITUR TEMPLATE EXCEL & UPLOAD MASSAL (.XLSX)
+    // TEMPLATE EXCEL & UPLOAD MASSAL (.XLSX)
+    // Header: Tanggal | Jenis Transaksi (Pemasukan / Pengambilan) | Nama Sparepart | Serial Number | Jumlah | Keterangan/Lokasi
     // =========================================================
     function downloadExcelTemplate() {
       const wb = XLSX.utils.book_new();
       const todayStr = new Date().toISOString().slice(0, 10);
 
-      // Sheet 1: Template Data
       const templateRows = [
-        ['Tanggal', 'Nama Barang', 'Serial Number', 'Jenis Transaksi', 'Jumlah', 'Keterangan'],
-        [todayStr, 'Baterai Lithium 3.6V', 'SN-BAT-001', 'Pemasukan', 10, 'Stok Gudang Cirebon'],
-        [todayStr, 'Modem GSM AMR', 'SN-MDM-8821', 'Pemasukan', 5, 'Pengadaan Baru'],
-        [todayStr, 'Baterai Lithium 3.6V', 'SN-BAT-001', 'Pengambilan', 2, 'Penggantian AMR PT Citra']
+        [
+          'Tanggal',
+          'Jenis Transaksi (Pemasukan / Pengambilan)',
+          'Nama Sparepart',
+          'Serial Number',
+          'Jumlah',
+          'Keterangan/Lokasi'
+        ],
+        [todayStr, 'Pemasukan', 'Baterai Lithium 3.6V', 'SN-BAT-001', 10, 'Stok Gudang Cirebon'],
+        [todayStr, 'Pemasukan', 'Modem GSM AMR', 'SN-MDM-8821', 5, 'Pengadaan Baru'],
+        [todayStr, 'Pengambilan', 'Baterai Lithium 3.6V', 'SN-BAT-001', 2, 'Penggantian AMR PT Citra']
       ];
 
       const ws = XLSX.utils.aoa_to_sheet(templateRows);
       ws['!cols'] = [
-        { wch: 15 },
-        { wch: 28 },
-        { wch: 20 },
-        { wch: 18 },
-        { wch: 10 },
-        { wch: 32 }
+        { wch: 15 }, // Tanggal
+        { wch: 38 }, // Jenis Transaksi (Pemasukan / Pengambilan)
+        { wch: 28 }, // Nama Sparepart
+        { wch: 20 }, // Serial Number
+        { wch: 10 }, // Jumlah
+        { wch: 32 }  // Keterangan/Lokasi
       ];
 
-      // Styling Header Template
       const headerStyle = {
         font: { bold: true, color: { rgb: 'FFFFFF' } },
         fill: { fgColor: { rgb: '0284C7' } },
@@ -928,28 +928,9 @@
       }
 
       XLSX.utils.book_append_sheet(wb, ws, 'Template_Input');
-
-      // Sheet 2: Panduan Pengisian
-      const guideRows = [
-        ['PANDUAN PENGISIAN TEMPLATE UPLOAD MASSAL INVENTORI AMR'],
-        [''],
-        ['Kolom', 'Keterangan / Format Wajib'],
-        ['Tanggal', 'Format YYYY-MM-DD (Contoh: 2026-12-02) atau format tanggal Excel standar'],
-        ['Nama Barang', 'Nama sparepart (Wajib diisi)'],
-        ['Serial Number', 'Nomor seri barang (Isi "-" jika tidak memiliki serial number)'],
-        ['Jenis Transaksi', 'Wajib diisi tepat dengan kata: Pemasukan atau Pengambilan'],
-        ['Jumlah', 'Angka bulat positif (Contoh: 5)'],
-        ['Keterangan', 'Lokasi pemasangan / nama pelanggan / nama teknisi']
-      ];
-      const wsGuide = XLSX.utils.aoa_to_sheet(guideRows);
-      wsGuide['!cols'] = [{ wch: 20 }, { wch: 65 }];
-      if (wsGuide['A1']) wsGuide['A1'].s = { font: { bold: true, sz: 12, color: { rgb: '0369A1' } } };
-      XLSX.utils.book_append_sheet(wb, wsGuide, 'Panduan');
-
       XLSX.writeFile(wb, 'Template_Upload_Inventori_AMR.xlsx');
     }
 
-    // Konversi nilai tanggal dari Excel (Serial Number Excel atau String) ke YYYY-MM-DD
     function parseExcelDate(val) {
       if (!val) return new Date().toISOString().slice(0, 10);
       if (typeof val === 'number') {
@@ -984,19 +965,37 @@
 
           bulkParsedItems = [];
           jsonRows.forEach(row => {
-            const nama = String(row['Nama Barang'] || row['nama barang'] || '').trim();
+            // Pencocokan fleksibel berdasarkan nama header template baru
+            const nama = String(
+              row['Nama Sparepart'] ||
+              row['nama sparepart'] ||
+              row['Nama Barang'] ||
+              ''
+            ).trim();
             if (!nama) return;
 
-            const rawJenis = String(row['Jenis Transaksi'] || row['jenis transaksi'] || 'Pemasukan').trim().toLowerCase();
+            const rawJenis = String(
+              row['Jenis Transaksi (Pemasukan / Pengambilan)'] ||
+              row['Jenis Transaksi'] ||
+              row['jenis transaksi'] ||
+              'Pemasukan'
+            ).trim().toLowerCase();
             const jenis = rawJenis.includes('ambil') || rawJenis.includes('keluar') ? 'Pengambilan' : 'Pemasukan';
+
+            const ketVal = String(
+              row['Keterangan/Lokasi'] ||
+              row['keterangan/lokasi'] ||
+              row['Keterangan'] ||
+              ''
+            ).trim();
 
             bulkParsedItems.push({
               tanggal: parseExcelDate(row['Tanggal'] || row['tanggal']),
+              jenis: jenis,
               namaBarang: nama,
               serialNumber: String(row['Serial Number'] || row['serial number'] || '-').trim() || '-',
-              jenis: jenis,
               jumlah: Number(row['Jumlah'] || row['jumlah']) || 1,
-              keterangan: String(row['Keterangan'] || row['keterangan'] || '').trim()
+              keterangan: ketVal
             });
           });
 
@@ -1010,9 +1009,9 @@
           document.getElementById('bulkPreviewBody').innerHTML = bulkParsedItems.map(item => `
             <tr>
               <td class="p-2">${item.tanggal}</td>
+              <td class="p-2 font-bold ${item.jenis === 'Pemasukan' ? 'text-emerald-600' : 'text-amber-600'}">${item.jenis}</td>
               <td class="p-2 font-semibold">${item.namaBarang}</td>
               <td class="p-2">${item.serialNumber}</td>
-              <td class="p-2 font-bold ${item.jenis === 'Pemasukan' ? 'text-emerald-600' : 'text-amber-600'}">${item.jenis}</td>
               <td class="p-2 text-center">${item.jumlah}</td>
               <td class="p-2">${item.keterangan || '-'}</td>
             </tr>
