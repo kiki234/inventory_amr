@@ -19,6 +19,8 @@
     .dark .material-card { box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35); }
     .loader { border-top-color: #0284c7; animation: spinner 0.8s linear infinite; }
     @keyframes spinner { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    th.sortable { cursor: pointer; user-select: none; transition: background-color 0.15s; }
+    th.sortable:hover { background-color: rgba(2, 132, 199, 0.15); }
   </style>
 </head>
 <body class="bg-sky-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100">
@@ -82,7 +84,7 @@
 
     <!-- Header -->
     <header class="bg-gradient-to-r from-sky-500 to-cyan-500 dark:from-slate-800 dark:to-slate-900 dark:border-b dark:border-slate-700 text-white shadow-md sticky top-0 z-30">
-      <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
+      <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
         <!-- Klik Judul Kembali ke Home sesuai Role -->
         <div onclick="goHome()" class="flex items-center gap-2 cursor-pointer group select-none" title="Kembali ke Beranda">
           <span class="material-icons-round text-3xl group-hover:scale-105 transition">inventory_2</span>
@@ -140,7 +142,7 @@
     </div>
 
     <!-- Main Container -->
-    <main class="max-w-4xl mx-auto px-4 pt-5">
+    <main class="max-w-5xl mx-auto px-4 pt-5">
 
       <!-- Ringkasan Stok (Kartu Atas) -->
       <div class="grid grid-cols-3 gap-3 mb-5">
@@ -342,6 +344,7 @@
       <!-- MENU 3: LAPORAN & SISA STOK (ADMIN & USER) -->
       <section id="tabLaporan" class="hidden space-y-5">
         <div class="material-card bg-white dark:bg-slate-800 p-5">
+          <!-- Baris Judul & 2 Tombol Export -->
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4 border-b border-sky-100 dark:border-slate-700 pb-3">
             <div>
               <h2 class="font-bold text-sky-700 dark:text-sky-400 flex items-center gap-1.5">
@@ -349,21 +352,72 @@
               </h2>
               <p class="text-xs text-slate-500 dark:text-slate-400">Stok berwarna <span class="text-rose-600 dark:text-rose-400 font-bold">merah</span> menandakan sisa stok kurang dari 2</p>
             </div>
-            <button onclick="exportExcel()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm transition">
-              <span class="material-icons-round text-base">table_view</span> Export Excel (.xlsx)
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="exportExcelAll()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm transition">
+                <span class="material-icons-round text-base">table_view</span> Export Laporan All
+              </button>
+              <button onclick="exportExcelQA()" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm transition">
+                <span class="material-icons-round text-base">fact_check</span> Export Laporan QA
+              </button>
+            </div>
           </div>
 
+          <!-- Baris Filter Keterangan/Lokasi/Teknisi & Info Sortir -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4 bg-sky-50/70 dark:bg-slate-700/40 p-3 rounded-xl border border-sky-100 dark:border-slate-700">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
+                <span class="material-icons-round text-sm text-sky-500">filter_alt</span> Filter Keterangan / Lokasi / Teknisi
+              </label>
+              <select id="filterKeteranganLaporan" onchange="applyReportFilterAndSort()" class="w-full px-3 py-1.5 bg-white dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-sky-400">
+                <option value="">Semua Keterangan / Lokasi / Teknisi</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
+                <span class="material-icons-round text-sm text-sky-500">sort</span> Urutkan Kolom (Terkecil / Terbesar)
+              </label>
+              <div class="flex gap-2">
+                <select id="sortFieldSelect" onchange="changeSortFromDropdown()" class="flex-1 px-2.5 py-1.5 bg-white dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-sky-400">
+                  <option value="nama">Nama Sparepart</option>
+                  <option value="masuk">Masuk</option>
+                  <option value="keluar">Keluar</option>
+                  <option value="sisa">Sisa Stok</option>
+                  <option value="tglMasuk">Tgl Masuk</option>
+                  <option value="tglKeluar">Tgl Keluar</option>
+                </select>
+                <button type="button" id="btnToggleSortDir" onclick="toggleSortDirection()" class="px-3 py-1.5 bg-sky-100 hover:bg-sky-200 dark:bg-slate-600 dark:hover:bg-slate-500 text-sky-800 dark:text-sky-200 font-bold rounded-lg text-xs flex items-center gap-1 shrink-0 transition" title="Ubah Arah Urutan">
+                  <span id="sortDirLabel">Terkecil ▲</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabel Laporan -->
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs sm:text-sm">
               <thead>
                 <tr class="bg-sky-100/70 dark:bg-slate-700 text-sky-800 dark:text-sky-300 border-b border-sky-200 dark:border-slate-600">
-                  <th class="p-2.5 rounded-tl-lg">Nama Sparepart</th>
-                  <th class="p-2.5 text-center text-emerald-700 dark:text-emerald-400">Masuk</th>
-                  <th class="p-2.5 text-center text-amber-700 dark:text-amber-400">Keluar</th>
-                  <th class="p-2.5 text-center font-bold">Sisa Stok</th>
-                  <th class="p-2.5 text-xs">Tgl Masuk</th>
-                  <th class="p-2.5 text-xs rounded-tr-lg">Tgl Keluar</th>
+                  <th onclick="sortByColumn('nama')" class="sortable p-2.5 rounded-tl-lg whitespace-nowrap">
+                    Nama Sparepart <span id="sortIcon_nama" class="text-[10px]">▲</span>
+                  </th>
+                  <th onclick="sortByColumn('masuk')" class="sortable p-2.5 text-center text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                    Masuk <span id="sortIcon_masuk" class="text-[10px]"></span>
+                  </th>
+                  <th onclick="sortByColumn('keluar')" class="sortable p-2.5 text-center text-amber-700 dark:text-amber-400 whitespace-nowrap">
+                    Keluar <span id="sortIcon_keluar" class="text-[10px]"></span>
+                  </th>
+                  <th onclick="sortByColumn('sisa')" class="sortable p-2.5 text-center font-bold whitespace-nowrap">
+                    Sisa Stok <span id="sortIcon_sisa" class="text-[10px]"></span>
+                  </th>
+                  <th onclick="sortByColumn('tglMasuk')" class="sortable p-2.5 text-xs whitespace-nowrap">
+                    Tgl Masuk <span id="sortIcon_tglMasuk" class="text-[10px]"></span>
+                  </th>
+                  <th onclick="sortByColumn('tglKeluar')" class="sortable p-2.5 text-xs whitespace-nowrap">
+                    Tgl Keluar <span id="sortIcon_tglKeluar" class="text-[10px]"></span>
+                  </th>
+                  <th class="p-2.5 text-xs rounded-tr-lg">
+                    Keterangan / Lokasi / Teknisi
+                  </th>
                 </tr>
               </thead>
               <tbody id="stockTableBody" class="divide-y divide-sky-100 dark:divide-slate-700"></tbody>
@@ -376,7 +430,7 @@
 
     <!-- Bottom Navigation Bar -->
     <nav class="fixed bottom-0 inset-x-0 bg-white dark:bg-slate-800 border-t border-sky-100 dark:border-slate-700 shadow-lg z-30">
-      <div id="bottomNavGrid" class="max-w-4xl mx-auto grid grid-cols-3">
+      <div id="bottomNavGrid" class="max-w-5xl mx-auto grid grid-cols-3">
         <button onclick="switchTab('input')" id="navInput" class="py-2.5 flex flex-col items-center justify-center text-sky-600 dark:text-sky-400 font-bold border-t-2 border-sky-500">
           <span class="material-icons-round text-xl">add_box</span>
           <span class="text-[11px] mt-0.5">Input</span>
@@ -410,12 +464,39 @@
       user:  { password: 'user123',  role: 'user',  label: 'USER (VIEWER)' }
     };
 
+    // Daftar tetap item Laporan QA
+    const QA_ITEMS = [
+      'LF RMG',
+      'LF Vemtech',
+      'LF Itron',
+      'LF Elster',
+      'AMR V2',
+      'AMR V3',
+      'AMR V4',
+      'AMR V5',
+      'AMR V6.2',
+      'AMR V6.0',
+      'AMR V8.0',
+      'AMR V8.1',
+      'AMR ELGAS Datcom AMR 3/5',
+      'EVC Mini Elcor',
+      'Baterai AMR',
+      'Batery EVC Besar',
+      'Modem AMR Robustel',
+      'Modem AMR Duratel'
+    ];
+
     let currentRole = null;
     let allTransactions = [];
-    let currentStockList = [];
+    let currentStockList = [];      // Semua stok global (untuk dropdown pengambilan & QA)
+    let displayedReportList = [];   // Stok yang sudah difilter & diurutkan pada tabel Laporan
     let compressedBase64 = '';
     let bulkParsedItems = [];
     
+    // State Sortir Laporan
+    let reportSortField = 'nama';
+    let reportSortAsc = true;
+
     let currentPage = 1;
     const rowsPerPage = 5;
 
@@ -484,16 +565,15 @@
         badge.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/90 text-white';
         navInput.classList.remove('hidden');
         navRiwayat.classList.remove('hidden');
-        navGrid.className = 'max-w-4xl mx-auto grid grid-cols-3';
+        navGrid.className = 'max-w-5xl mx-auto grid grid-cols-3';
         switchTab('input');
         fetchData(true);
       } else {
-        // Role 'user': hanya bisa melihat & download laporan
         badge.innerText = 'USER';
         badge.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500/90 text-white';
         navInput.classList.add('hidden');
         navRiwayat.classList.add('hidden');
-        navGrid.className = 'max-w-4xl mx-auto grid grid-cols-1';
+        navGrid.className = 'max-w-5xl mx-auto grid grid-cols-1';
         switchTab('laporan');
         fetchData(false);
       }
@@ -508,7 +588,6 @@
       document.getElementById('loginScreen').classList.remove('hidden');
     }
 
-    // Cek sesi login saat halaman dimuat
     (function checkSession() {
       const savedRole = sessionStorage.getItem('amr_logged_role');
       if (savedRole === 'admin' || savedRole === 'user') {
@@ -526,7 +605,6 @@
     }
 
     function switchTab(tab) {
-      // Proteksi agar user tidak bisa membuka tab input/riwayat
       if (currentRole === 'user' && tab !== 'laporan') {
         tab = 'laporan';
       }
@@ -610,7 +688,6 @@
       document.getElementById('loadingOverlay').classList.toggle('flex', show);
     }
 
-    // Kompresi Foto
     function handleImageCompress(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -649,7 +726,6 @@
       reader.readAsDataURL(file);
     }
 
-    // Ambil Data dari Spreadsheet
     async function fetchData(showLowStockAlert = true) {
       if (!SCRIPT_URL || SCRIPT_URL.includes('PASTE_URL')) {
         alert('Harap masukkan URL Web App Google Apps Script terlebih dahulu di dalam kode.');
@@ -709,54 +785,86 @@
       modal.classList.remove('flex');
     }
 
-    function processInventory(showLowStockAlert = false) {
-      let totalMasuk = 0;
-      let totalKeluar = 0;
-      const stockMap = {};
-      const keteranganSet = new Set();
-      const snSet = new Set();
-
-      allTransactions.forEach(item => {
+    // Menghitung agregasi stok dari daftar transaksi (bisa global atau terfilter)
+    function aggregateStockFromTransactions(txList) {
+      const map = {};
+      txList.forEach(item => {
         const nama = (item['Nama Barang'] || '').trim();
-        const sn = String(item['Serial Number'] || '').trim();
-        const qty = Number(item['Jumlah']) || 0;
-        const jenis = item['Jenis Transaksi'];
-        const tglFormatted = formatShortDate(item['Tanggal']);
-        const ket = (item['Keterangan'] || '').trim();
-
-        if (ket) keteranganSet.add(ket);
-        if (sn && sn !== '-') snSet.add(sn);
         if (!nama) return;
 
-        if (!stockMap[nama]) {
-          stockMap[nama] = {
+        const qty = Number(item['Jumlah']) || 0;
+        const jenis = item['Jenis Transaksi'];
+        const rawDate = String(item['Tanggal'] || '').substring(0, 10);
+        const tglFormatted = formatShortDate(rawDate);
+        const ket = (item['Keterangan'] || '').trim();
+
+        if (!map[nama]) {
+          map[nama] = {
             nama,
             masuk: 0,
             keluar: 0,
             sisa: 0,
             tglMasukList: [],
-            tglKeluarList: []
+            tglKeluarList: [],
+            rawTglMasukList: [],
+            rawTglKeluarList: [],
+            keteranganList: []
           };
         }
 
+        if (ket && !map[nama].keteranganList.includes(ket)) {
+          map[nama].keteranganList.push(ket);
+        }
+
         if (jenis === 'Pemasukan') {
-          stockMap[nama].masuk += qty;
-          stockMap[nama].sisa += qty;
-          totalMasuk += qty;
-          if (tglFormatted !== '-' && !stockMap[nama].tglMasukList.includes(tglFormatted)) {
-            stockMap[nama].tglMasukList.push(tglFormatted);
+          map[nama].masuk += qty;
+          map[nama].sisa += qty;
+          if (tglFormatted !== '-' && !map[nama].tglMasukList.includes(tglFormatted)) {
+            map[nama].tglMasukList.push(tglFormatted);
+            map[nama].rawTglMasukList.push(rawDate);
           }
         } else if (jenis === 'Pengambilan') {
-          stockMap[nama].keluar += qty;
-          stockMap[nama].sisa -= qty;
-          totalKeluar += qty;
-          if (tglFormatted !== '-' && !stockMap[nama].tglKeluarList.includes(tglFormatted)) {
-            stockMap[nama].tglKeluarList.push(tglFormatted);
+          map[nama].keluar += qty;
+          map[nama].sisa -= qty;
+          if (tglFormatted !== '-' && !map[nama].tglKeluarList.includes(tglFormatted)) {
+            map[nama].tglKeluarList.push(tglFormatted);
+            map[nama].rawTglKeluarList.push(rawDate);
           }
         }
       });
 
-      currentStockList = Object.values(stockMap).sort((a, b) => a.nama.localeCompare(b.nama));
+      return Object.values(map).map(s => {
+        s.rawTglMasukList.sort();
+        s.rawTglKeluarList.sort();
+        return {
+          ...s,
+          sortTglMasuk: s.rawTglMasukList.length ? s.rawTglMasukList[s.rawTglMasukList.length - 1] : '',
+          sortTglKeluar: s.rawTglKeluarList.length ? s.rawTglKeluarList[s.rawTglKeluarList.length - 1] : '',
+          keteranganStr: s.keteranganList.length ? s.keteranganList.join(', ') : '-'
+        };
+      });
+    }
+
+    function processInventory(showLowStockAlert = false) {
+      let totalMasuk = 0;
+      let totalKeluar = 0;
+      const keteranganSet = new Set();
+      const snSet = new Set();
+
+      allTransactions.forEach(item => {
+        const qty = Number(item['Jumlah']) || 0;
+        const jenis = item['Jenis Transaksi'];
+        const ket = (item['Keterangan'] || '').trim();
+        const sn = String(item['Serial Number'] || '').trim();
+
+        if (ket) keteranganSet.add(ket);
+        if (sn && sn !== '-') snSet.add(sn);
+
+        if (jenis === 'Pemasukan') totalMasuk += qty;
+        else if (jenis === 'Pengambilan') totalKeluar += qty;
+      });
+
+      currentStockList = aggregateStockFromTransactions(allTransactions).sort((a, b) => a.nama.localeCompare(b.nama));
 
       document.getElementById('statTotalItem').innerText = currentStockList.length;
       document.getElementById('statTotalMasuk').innerText = totalMasuk;
@@ -774,40 +882,26 @@
         }).join('');
       if (prevSelected) selectEl.value = prevSelected;
 
+      // Isi Dropdown Keterangan pada Form Input & Filter Laporan
+      const sortedKet = Array.from(keteranganSet).sort((a, b) => a.localeCompare(b));
+
       const ketSelect = document.getElementById('keteranganSelect');
       const prevKet = ketSelect.value;
-      const sortedKet = Array.from(keteranganSet).sort((a, b) => a.localeCompare(b));
       ketSelect.innerHTML = `<option value="">-- Pilih Keterangan / Lokasi / Teknisi --</option>` +
         sortedKet.map(k => `<option value="${k}">${k}</option>`).join('') +
         `<option value="__NEW__" class="font-bold text-emerald-700">➕ Tambah Keterangan / Lokasi Baru...</option>`;
       if (prevKet && prevKet !== '__NEW__') ketSelect.value = prevKet;
 
-      const tbody = document.getElementById('stockTableBody');
-      if (currentStockList.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">Belum ada data stok</td></tr>`;
-      } else {
-        tbody.innerHTML = currentStockList.map(s => {
-          const isLow = s.sisa < 2;
-          const tglMasukStr = s.tglMasukList.length ? s.tglMasukList.join(', ') : '-';
-          const tglKeluarStr = s.tglKeluarList.length ? s.tglKeluarList.join(', ') : '-';
-          return `
-            <tr class="hover:bg-sky-50/70 dark:hover:bg-slate-700/50 ${isLow ? 'bg-rose-50/40 dark:bg-rose-950/20' : ''}">
-              <td class="p-2.5 font-semibold ${isLow ? 'text-rose-600 dark:text-rose-400' : 'text-slate-700 dark:text-slate-200'}">
-                ${s.nama} ${isLow ? '⚠️' : ''}
-              </td>
-              <td class="p-2.5 text-center text-emerald-600 dark:text-emerald-400 font-medium">+${s.masuk}</td>
-              <td class="p-2.5 text-center text-amber-600 dark:text-amber-400 font-medium">-${s.keluar}</td>
-              <td class="p-2.5 text-center">
-                <span class="px-2.5 py-1 rounded-full text-xs font-bold ${isLow ? 'bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-300' : 'bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300'}">
-                  ${s.sisa}
-                </span>
-              </td>
-              <td class="p-2.5 text-[11px] text-slate-500 dark:text-slate-400">${tglMasukStr}</td>
-              <td class="p-2.5 text-[11px] text-slate-500 dark:text-slate-400">${tglKeluarStr}</td>
-            </tr>
-          `;
-        }).join('');
+      const filterKetEl = document.getElementById('filterKeteranganLaporan');
+      const prevFilterKet = filterKetEl.value;
+      filterKetEl.innerHTML = `<option value="">Semua Keterangan / Lokasi / Teknisi</option>` +
+        sortedKet.map(k => `<option value="${k}">${k}</option>`).join('');
+      if (prevFilterKet && sortedKet.includes(prevFilterKet)) {
+        filterKetEl.value = prevFilterKet;
       }
+
+      // Render tabel laporan dengan filter & sortir
+      applyReportFilterAndSort();
 
       if (currentRole === 'admin') {
         renderHistory();
@@ -818,6 +912,117 @@
       }
     }
 
+    // =========================================================
+    // FILTER & SORTIR MENU LAPORAN
+    // =========================================================
+    function sortByColumn(field) {
+      if (reportSortField === field) {
+        reportSortAsc = !reportSortAsc;
+      } else {
+        reportSortField = field;
+        reportSortAsc = true;
+      }
+      document.getElementById('sortFieldSelect').value = field;
+      applyReportFilterAndSort();
+    }
+
+    function changeSortFromDropdown() {
+      reportSortField = document.getElementById('sortFieldSelect').value;
+      applyReportFilterAndSort();
+    }
+
+    function toggleSortDirection() {
+      reportSortAsc = !reportSortAsc;
+      applyReportFilterAndSort();
+    }
+
+    function updateSortIndicators() {
+      const fields = ['nama', 'masuk', 'keluar', 'sisa', 'tglMasuk', 'tglKeluar'];
+      fields.forEach(f => {
+        const iconEl = document.getElementById('sortIcon_' + f);
+        if (iconEl) {
+          iconEl.innerText = (f === reportSortField) ? (reportSortAsc ? '▲' : '▼') : '';
+        }
+      });
+
+      const dirBtnLabel = document.getElementById('sortDirLabel');
+      if (dirBtnLabel) {
+        dirBtnLabel.innerText = reportSortAsc ? 'Terkecil ▲' : 'Terbesar ▼';
+      }
+    }
+
+    function applyReportFilterAndSort() {
+      const selectedKet = document.getElementById('filterKeteranganLaporan').value;
+
+      // Filter transaksi jika Keterangan / Lokasi / Teknisi dipilih
+      const filteredTx = selectedKet
+        ? allTransactions.filter(t => (t['Keterangan'] || '').trim() === selectedKet)
+        : allTransactions;
+
+      const list = aggregateStockFromTransactions(filteredTx);
+
+      // Sortir list sesuai field dan arah (terkecil <-> terbesar)
+      list.sort((a, b) => {
+        let comparison = 0;
+        switch (reportSortField) {
+          case 'nama':
+            comparison = a.nama.localeCompare(b.nama, 'id', { sensitivity: 'base' });
+            break;
+          case 'masuk':
+            comparison = a.masuk - b.masuk;
+            break;
+          case 'keluar':
+            comparison = a.keluar - b.keluar;
+            break;
+          case 'sisa':
+            comparison = a.sisa - b.sisa;
+            break;
+          case 'tglMasuk':
+            comparison = (a.sortTglMasuk || '').localeCompare(b.sortTglMasuk || '');
+            break;
+          case 'tglKeluar':
+            comparison = (a.sortTglKeluar || '').localeCompare(b.sortTglKeluar || '');
+            break;
+        }
+        return reportSortAsc ? comparison : -comparison;
+      });
+
+      displayedReportList = list;
+      updateSortIndicators();
+
+      const tbody = document.getElementById('stockTableBody');
+      if (displayedReportList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-400">Tidak ada data stok untuk filter yang dipilih</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = displayedReportList.map(s => {
+        const isLow = s.sisa < 2;
+        const tglMasukStr = s.tglMasukList.length ? s.tglMasukList.join(', ') : '-';
+        const tglKeluarStr = s.tglKeluarList.length ? s.tglKeluarList.join(', ') : '-';
+        return `
+          <tr class="hover:bg-sky-50/70 dark:hover:bg-slate-700/50 ${isLow ? 'bg-rose-50/40 dark:bg-rose-950/20' : ''}">
+            <td class="p-2.5 font-semibold ${isLow ? 'text-rose-600 dark:text-rose-400' : 'text-slate-700 dark:text-slate-200'}">
+              ${s.nama} ${isLow ? '⚠️' : ''}
+            </td>
+            <td class="p-2.5 text-center text-emerald-600 dark:text-emerald-400 font-medium">+${s.masuk}</td>
+            <td class="p-2.5 text-center text-amber-600 dark:text-amber-400 font-medium">-${s.keluar}</td>
+            <td class="p-2.5 text-center">
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold ${isLow ? 'bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-300' : 'bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300'}">
+                ${s.sisa}
+              </span>
+            </td>
+            <td class="p-2.5 text-[11px] text-slate-500 dark:text-slate-400">${tglMasukStr}</td>
+            <td class="p-2.5 text-[11px] text-slate-500 dark:text-slate-400">${tglKeluarStr}</td>
+            <td class="p-2.5 text-[11px] text-slate-600 dark:text-slate-300">${s.keteranganStr}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // RIWAYAT TRANSAKSI (ADMIN)
+    // =========================================================
     function handleSearch() {
       currentPage = 1;
       renderHistory();
@@ -1067,9 +1272,9 @@
           'Jumlah',
           'Keterangan/Lokasi'
         ],
-        [todayStr, 'Pemasukan', 'Baterai Lithium 3.6V', 'SN-BAT-001', 10, 'Stok Gudang Cirebon'],
-        [todayStr, 'Pemasukan', 'Modem GSM AMR', 'SN-MDM-8821', 5, 'Pengadaan Baru'],
-        [todayStr, 'Pengambilan', 'Baterai Lithium 3.6V', 'SN-BAT-001', 2, 'Penggantian AMR PT Citra']
+        [todayStr, 'Pemasukan', 'Baterai AMR', 'SN-BAT-001', 10, 'Stok Gudang Cirebon'],
+        [todayStr, 'Pemasukan', 'AMR V8.1', 'SN-AMR-8821', 5, 'Pengadaan Baru'],
+        [todayStr, 'Pengambilan', 'Baterai AMR', 'SN-BAT-001', 2, 'Penggantian AMR PT Citra']
       ];
 
       const ws = XLSX.utils.aoa_to_sheet(templateRows);
@@ -1229,7 +1434,7 @@
     }
 
     // =========================================================
-    // EXPORT LAPORAN EXCEL (.XLSX)
+    // 2 MENU EXPORT LAPORAN EXCEL (.XLSX)
     // =========================================================
     function getFormattedCreatedDate() {
       const months = [
@@ -1243,59 +1448,71 @@
       return `${dd}/${mmmm}/${yyyy}`;
     }
 
-    function exportExcel() {
-      if (currentStockList.length === 0) {
+    // 1. EXPORT LAPORAN ALL
+    function exportExcelAll() {
+      if (displayedReportList.length === 0) {
         alert('Belum ada data stok untuk di-export.');
         return;
       }
 
       const wb = XLSX.utils.book_new();
       const wsData = [];
+      const selectedKet = document.getElementById('filterKeteranganLaporan').value;
 
       wsData.push(['LAPORAN INVENTORI SPAREPART TIM AMR']);
-      wsData.push([]);
+      wsData.push([selectedKet ? `Filter Keterangan/Lokasi/Teknisi: ${selectedKet}` : 'Semua Keterangan / Lokasi / Teknisi']);
       wsData.push([
         'Nama Sparepart',
         'Barang Masuk',
         'Barang Keluar',
         'Sisa Stok',
         'Tanggal Masuk',
-        'Tanggal Keluar'
+        'Tanggal Keluar',
+        'Keterangan / Lokasi / Teknisi'
       ]);
 
-      currentStockList.forEach(s => {
+      displayedReportList.forEach(s => {
         wsData.push([
           s.nama,
           s.masuk,
           s.keluar,
           s.sisa,
           s.tglMasukList.length ? s.tglMasukList.join(', ') : '-',
-          s.tglKeluarList.length ? s.tglKeluarList.join(', ') : '-'
+          s.tglKeluarList.length ? s.tglKeluarList.join(', ') : '-',
+          s.keteranganStr
         ]);
       });
 
       wsData.push([]);
       const createdDateText = `Created by Date: ${getFormattedCreatedDate()}`;
-      wsData.push(['', '', '', '', '', createdDateText]);
+      wsData.push(['', '', '', '', '', '', createdDateText]);
 
       const ws = XLSX.utils.aoa_to_sheet(wsData);
 
       ws['!merges'] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 6 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } }
       ];
 
       ws['!cols'] = [
-        { wch: 32 },
-        { wch: 15 },
-        { wch: 15 },
+        { wch: 30 },
         { wch: 14 },
-        { wch: 24 },
-        { wch: 30 }
+        { wch: 14 },
+        { wch: 13 },
+        { wch: 22 },
+        { wch: 22 },
+        { wch: 34 }
       ];
 
       if (ws['A1']) {
         ws['A1'].s = {
           font: { bold: true, sz: 14, color: { rgb: '0369A1' } },
+          alignment: { horizontal: 'center', vertical: 'center' }
+        };
+      }
+      if (ws['A2']) {
+        ws['A2'].s = {
+          font: { italic: true, sz: 10, color: { rgb: '475569' } },
           alignment: { horizontal: 'center', vertical: 'center' }
         };
       }
@@ -1311,17 +1528,17 @@
           right: { style: 'thin', color: { rgb: 'CBD5E1' } }
         }
       };
-      for (let c = 0; c <= 5; c++) {
+      for (let c = 0; c <= 6; c++) {
         const cellRef = XLSX.utils.encode_cell({ r: 2, c });
         if (ws[cellRef]) ws[cellRef].s = headerStyle;
       }
 
       const dataStartRow = 3;
-      const dataEndRow = 3 + currentStockList.length - 1;
+      const dataEndRow = 3 + displayedReportList.length - 1;
       for (let r = dataStartRow; r <= dataEndRow; r++) {
         const sisaVal = wsData[r][3];
         const isLow = sisaVal < 2;
-        for (let c = 0; c <= 5; c++) {
+        for (let c = 0; c <= 6; c++) {
           const cellRef = XLSX.utils.encode_cell({ r, c });
           if (ws[cellRef]) {
             ws[cellRef].s = {
@@ -1343,7 +1560,7 @@
       }
 
       const footerRowIndex = wsData.length - 1;
-      const footerCellRef = XLSX.utils.encode_cell({ r: footerRowIndex, c: 5 });
+      const footerCellRef = XLSX.utils.encode_cell({ r: footerRowIndex, c: 6 });
       if (ws[footerCellRef]) {
         ws[footerCellRef].s = {
           font: { bold: true, sz: 11, color: { rgb: '1E293B' } },
@@ -1351,10 +1568,105 @@
         };
       }
 
-      XLSX.utils.book_append_sheet(wb, ws, 'Laporan Stok AMR');
+      XLSX.utils.book_append_sheet(wb, ws, 'Laporan All AMR');
 
       const fileDate = new Date().toISOString().slice(0, 10);
-      XLSX.writeFile(wb, `Laporan_Inventori_AMR_${fileDate}.xlsx`);
+      XLSX.writeFile(wb, `Laporan_Inventori_All_AMR_${fileDate}.xlsx`);
+    }
+
+    // 2. EXPORT LAPORAN UNTUK QA (Hanya Nama Barang & Sisa Stok)
+    function exportExcelQA() {
+      const wb = XLSX.utils.book_new();
+      const wsData = [];
+
+      wsData.push(['LAPORAN STOK SPAREPART QA - TIM AMR']);
+      wsData.push([]);
+      wsData.push(['Nama Barang', 'Sisa Stok']);
+
+      QA_ITEMS.forEach(qaName => {
+        const found = currentStockList.find(
+          s => s.nama.trim().toLowerCase() === qaName.trim().toLowerCase()
+        );
+        const sisaStok = found ? found.sisa : 0;
+        wsData.push([qaName, sisaStok]);
+      });
+
+      wsData.push([]);
+      const createdDateText = `Created by Date: ${getFormattedCreatedDate()}`;
+      wsData.push(['', createdDateText]);
+
+      const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+      ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 1 } }
+      ];
+
+      ws['!cols'] = [
+        { wch: 34 },
+        { wch: 28 }
+      ];
+
+      if (ws['A1']) {
+        ws['A1'].s = {
+          font: { bold: true, sz: 13, color: { rgb: '0369A1' } },
+          alignment: { horizontal: 'center', vertical: 'center' }
+        };
+      }
+
+      const headerStyle = {
+        font: { bold: true, color: { rgb: 'FFFFFF' } },
+        fill: { fgColor: { rgb: '0284C7' } },
+        alignment: { horizontal: 'center', vertical: 'center' },
+        border: {
+          top: { style: 'thin', color: { rgb: 'CBD5E1' } },
+          bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
+          left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+          right: { style: 'thin', color: { rgb: 'CBD5E1' } }
+        }
+      };
+      for (let c = 0; c <= 1; c++) {
+        const cellRef = XLSX.utils.encode_cell({ r: 2, c });
+        if (ws[cellRef]) ws[cellRef].s = headerStyle;
+      }
+
+      const dataStartRow = 3;
+      const dataEndRow = 3 + QA_ITEMS.length - 1;
+      for (let r = dataStartRow; r <= dataEndRow; r++) {
+        const sisaVal = wsData[r][1];
+        const isLow = sisaVal < 2;
+        for (let c = 0; c <= 1; c++) {
+          const cellRef = XLSX.utils.encode_cell({ r, c });
+          if (ws[cellRef]) {
+            ws[cellRef].s = {
+              font: isLow ? { bold: true, color: { rgb: 'DC2626' } } : {},
+              alignment: {
+                horizontal: c === 0 ? 'left' : 'center',
+                vertical: 'center'
+              },
+              border: {
+                top: { style: 'thin', color: { rgb: 'E2E8F0' } },
+                bottom: { style: 'thin', color: { rgb: 'E2E8F0' } },
+                left: { style: 'thin', color: { rgb: 'E2E8F0' } },
+                right: { style: 'thin', color: { rgb: 'E2E8F0' } }
+              }
+            };
+          }
+        }
+      }
+
+      const footerRowIndex = wsData.length - 1;
+      const footerCellRef = XLSX.utils.encode_cell({ r: footerRowIndex, c: 1 });
+      if (ws[footerCellRef]) {
+        ws[footerCellRef].s = {
+          font: { bold: true, sz: 11, color: { rgb: '1E293B' } },
+          alignment: { horizontal: 'right', vertical: 'center' }
+        };
+      }
+
+      XLSX.utils.book_append_sheet(wb, ws, 'Laporan QA');
+
+      const fileDate = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `Laporan_Stok_QA_AMR_${fileDate}.xlsx`);
     }
   </script>
 </body>
