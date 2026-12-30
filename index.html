@@ -261,21 +261,29 @@
                 
                 <!-- Mode Pemasukan: Input Teks + Autocomplete -->
                 <div id="wrapInputText">
-                  <input type="text" id="namaBarangText" list="listBarang" placeholder="Ketik atau pilih sparepart..." required class="w-full px-3 py-2 bg-sky-50/60 dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+                  <input type="text" id="namaBarangText" list="listBarang" oninput="autoFillSerialNumber(this.value)" onchange="autoFillSerialNumber(this.value)" placeholder="Ketik atau pilih sparepart..." required class="w-full px-3 py-2 bg-sky-50/60 dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
                   <datalist id="listBarang"></datalist>
                 </div>
 
                 <!-- Mode Pengambilan: Dropdown List dari Stok Tersedia -->
                 <div id="wrapInputSelect" class="hidden">
-                  <select id="namaBarangSelect" onchange="updateMaxQtyHint()" class="w-full px-3 py-2 bg-amber-50/60 dark:bg-slate-700 border border-amber-300 dark:border-amber-600 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400">
+                  <select id="namaBarangSelect" onchange="updateMaxQtyHint(); autoFillSerialNumber(this.value);" class="w-full px-3 py-2 bg-amber-50/60 dark:bg-slate-700 border border-amber-300 dark:border-amber-600 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400">
                     <option value="">-- Pilih Sparepart yang Diambil --</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Serial Number (SN)</label>
-                <input type="text" id="serialNumber" list="listSN" placeholder="Contoh: SN-2026001 atau -" class="w-full px-3 py-2 bg-sky-50/60 dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Serial Number (SN)</label>
+                  <span id="snAutoBadge" class="hidden text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-1.5 py-0.5 rounded">Otomatis</span>
+                </div>
+                <div class="flex gap-1.5">
+                  <input type="text" id="serialNumber" list="listSN" placeholder="Contoh: SN-2026001 atau -" class="flex-1 min-w-0 px-3 py-2 bg-sky-50/60 dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+                  <select id="snQuickSelect" onchange="applyQuickSN(this.value)" class="hidden max-w-[130px] px-2 py-2 bg-sky-100/80 dark:bg-slate-600 border border-sky-300 dark:border-slate-500 rounded-xl text-xs font-semibold text-sky-900 dark:text-sky-100 focus:outline-none focus:ring-2 focus:ring-sky-400" title="Pilih SN tersimpan untuk item ini">
+                    <option value="">Riwayat SN</option>
+                  </select>
+                </div>
                 <datalist id="listSN"></datalist>
               </div>
             </div>
@@ -300,6 +308,12 @@
 
             <div id="wrapKeteranganCustom" class="hidden">
               <input type="text" id="keteranganCustom" placeholder="Ketik keterangan / lokasi / nama teknisi baru..." class="w-full px-3 py-2 bg-emerald-50/60 dark:bg-slate-700 border border-emerald-300 dark:border-emerald-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+            </div>
+
+            <!-- Menu Peruntukan (Textarea) -->
+            <div>
+              <label for="peruntukan" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Peruntukan</label>
+              <textarea id="peruntukan" rows="2" placeholder="Tuliskan peruntukan sparepart (contoh: penggantian meter pelanggan, backup site, kalibrasi)..." class="w-full px-3 py-2 bg-sky-50/60 dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-400 resize-y"></textarea>
             </div>
 
             <!-- Upload & Kompresi Foto -->
@@ -386,7 +400,7 @@
               </h2>
               <p class="text-xs text-slate-500 dark:text-slate-400">Menampilkan maksimal 5 transaksi per halaman</p>
             </div>
-            <input type="text" id="searchInput" onkeyup="handleSearch()" placeholder="Cari barang / SN / keterangan..." class="px-3 py-1.5 bg-sky-50 dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-sky-400" />
+            <input type="text" id="searchInput" onkeyup="handleSearch()" placeholder="Cari barang / SN / keterangan / peruntukan..." class="px-3 py-1.5 bg-sky-50 dark:bg-slate-700 border border-sky-200 dark:border-slate-600 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-sky-400" />
           </div>
 
           <div id="historyList" class="space-y-3"></div>
@@ -518,7 +532,7 @@
 
   <script>
     // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA (BERAKHIRAN /exec)
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwWXenkcGz0TU9vq8Ja5hvD2sKx5rYhdlJ0YcnfH-ZjFBXZFyYzMshhmq2FYkQC917W/exec';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyzLy2Wdzb0gLpl0Wk6zcbetHTaFoRiP7GWU7Ga594zUAUH07wYrxjUQ1nyed5U-A5I/exec';
 
     // =========================================================
     // KONFIGURASI AKUN LOGIN (ADMIN & USER)
@@ -570,6 +584,7 @@
     let allTransactions = [];
     let currentStockList = [];
     let displayedReportList = [];
+    let snByItemMap = {}; // Peta riwayat Serial Number per Nama Sparepart
     let compressedBase64 = '';
     let bulkParsedItems = [];
     
@@ -581,7 +596,6 @@
 
     document.getElementById('tanggal').valueAsDate = new Date();
 
-    // Helper escape attribute HTML aman untuk nama sparepart bertanda kutip/slash
     function escapeAttr(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
@@ -733,13 +747,54 @@
         inputText.required = false;
         inputSelect.required = true;
         updateMaxQtyHint();
+        autoFillSerialNumber(inputSelect.value);
       } else {
         wrapSelect.classList.add('hidden');
         wrapText.classList.remove('hidden');
         inputSelect.required = false;
         inputText.required = true;
         hint.classList.add('hidden');
+        autoFillSerialNumber(inputText.value);
       }
+    }
+
+    // Otomatisasi pengisian Serial Number berdasarkan riwayat item
+    function autoFillSerialNumber(itemName) {
+      const isEditing = Boolean(document.getElementById('rowIndex').value);
+      const snInput = document.getElementById('serialNumber');
+      const snQuickSelect = document.getElementById('snQuickSelect');
+      const snBadge = document.getElementById('snAutoBadge');
+
+      const key = String(itemName || '').trim().toLowerCase();
+      const snList = (key && snByItemMap[key]) ? snByItemMap[key] : [];
+
+      if (snList.length > 1) {
+        snQuickSelect.innerHTML = `<option value="">Riwayat SN</option>` +
+          snList.map(sn => `<option value="${escapeAttr(sn)}">${sn}</option>`).join('');
+        snQuickSelect.classList.remove('hidden');
+        if (!isEditing) {
+          snInput.value = snList[0];
+          snQuickSelect.value = snList[0];
+          snBadge.classList.remove('hidden');
+        }
+      } else if (snList.length === 1) {
+        snQuickSelect.classList.add('hidden');
+        snQuickSelect.value = '';
+        if (!isEditing) {
+          snInput.value = snList[0];
+          snBadge.classList.remove('hidden');
+        }
+      } else {
+        snQuickSelect.classList.add('hidden');
+        snQuickSelect.value = '';
+        snBadge.classList.add('hidden');
+      }
+    }
+
+    function applyQuickSN(snVal) {
+      if (!snVal) return;
+      document.getElementById('serialNumber').value = snVal;
+      document.getElementById('snAutoBadge').classList.remove('hidden');
     }
 
     function toggleKeteranganCustom() {
@@ -943,15 +998,25 @@
       let totalKeluar = 0;
       const keteranganSet = new Set();
       const snSet = new Set();
+      snByItemMap = {};
 
-      allTransactions.forEach(item => {
+      // Iterasi dari transaksi terbaru ke terlama agar SN terbaru berada di urutan pertama
+      [...allTransactions].reverse().forEach(item => {
+        const nama = (item['Nama Barang'] || '').trim();
         const qty = Number(item['Jumlah']) || 0;
         const jenis = item['Jenis Transaksi'];
         const ket = (item['Keterangan'] || '').trim();
         const sn = String(item['Serial Number'] || '').trim();
 
         if (ket) keteranganSet.add(ket);
-        if (sn && sn !== '-') snSet.add(sn);
+        if (sn && sn !== '-') {
+          snSet.add(sn);
+          if (nama) {
+            const key = nama.toLowerCase();
+            if (!snByItemMap[key]) snByItemMap[key] = [];
+            if (!snByItemMap[key].includes(sn)) snByItemMap[key].push(sn);
+          }
+        }
 
         if (jenis === 'Pemasukan') totalMasuk += qty;
         else if (jenis === 'Pengambilan') totalKeluar += qty;
@@ -1116,7 +1181,6 @@
       }).join('');
     }
 
-    // Handler klik nama sparepart di tabel Laporan (Khusus Admin)
     function handleReportItemClick(index) {
       if (currentRole !== 'admin') return;
       const stockItem = displayedReportList[index];
@@ -1124,7 +1188,6 @@
 
       const selectedKet = document.getElementById('filterKeteranganLaporan').value;
 
-      // Cari transaksi yang cocok dengan nama sparepart (& filter keterangan jika aktif)
       const matchingTx = [...allTransactions].reverse().filter(t => {
         const matchNama = (t['Nama Barang'] || '').trim() === stockItem.nama;
         const matchKet = selectedKet ? (t['Keterangan'] || '').trim() === selectedKet : true;
@@ -1133,13 +1196,11 @@
 
       if (matchingTx.length === 0) return;
 
-      // Jika hanya ada 1 transaksi, langsung buka form Edit
       if (matchingTx.length === 1) {
         prepareEdit(matchingTx[0].rowIndex);
         return;
       }
 
-      // Jika lebih dari 1 transaksi, tampilkan modal pemilih transaksi
       document.getElementById('editReportItemTitle').innerText = `Edit: ${stockItem.nama}`;
       const listContainer = document.getElementById('editReportTxList');
       listContainer.innerHTML = matchingTx.map(tx => {
@@ -1147,6 +1208,7 @@
         const tgl = formatShortDate(tx['Tanggal']);
         const sn = tx['Serial Number'] || '-';
         const ket = tx['Keterangan'] || '-';
+        const peruntukan = tx['Peruntukan'] || '-';
         return `
           <div class="p-3 rounded-xl border border-sky-100 dark:border-slate-700 bg-sky-50/50 dark:bg-slate-700/50 flex items-center justify-between gap-2">
             <div>
@@ -1158,6 +1220,7 @@
               </div>
               <p class="text-[11px] text-sky-700 dark:text-sky-300 mt-1">SN: ${sn}</p>
               <p class="text-[11px] text-slate-500 dark:text-slate-400">Ket: ${ket}</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Peruntukan: ${peruntukan}</p>
             </div>
             <button type="button" onclick="closeEditFromReportModal(); prepareEdit(${tx.rowIndex});" class="px-3 py-1.5 bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold rounded-lg flex items-center gap-1 shrink-0 shadow-xs">
               <span class="material-icons-round text-sm">edit</span> Edit
@@ -1198,7 +1261,8 @@
       const filtered = [...allTransactions].reverse().filter(item =>
         (item['Nama Barang'] || '').toLowerCase().includes(keyword) ||
         String(item['Serial Number'] || '').toLowerCase().includes(keyword) ||
-        (item['Keterangan'] || '').toLowerCase().includes(keyword)
+        (item['Keterangan'] || '').toLowerCase().includes(keyword) ||
+        (item['Peruntukan'] || '').toLowerCase().includes(keyword)
       );
 
       if (filtered.length === 0) {
@@ -1241,6 +1305,7 @@
                 </div>
                 <p class="text-[11px] text-sky-700 dark:text-sky-300 font-medium mt-0.5">SN: ${sn} • Tgl: ${tgl}</p>
                 <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">${item['Keterangan'] || '-'}</p>
+                ${item['Peruntukan'] ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Peruntukan: ${item['Peruntukan']}</p>` : ''}
               </div>
             </div>
             <div class="flex flex-col gap-1 shrink-0">
@@ -1285,6 +1350,7 @@
         jenis: jenis,
         jumlah: document.getElementById('jumlah').value,
         keterangan: keteranganFinal,
+        peruntukan: document.getElementById('peruntukan').value.trim(),
         existingPhotoUrl: document.getElementById('existingPhotoUrl').value,
         photoBase64: compressedBase64
       };
@@ -1335,6 +1401,7 @@
         document.getElementById('namaBarangText').value = item['Nama Barang'];
       }
 
+      autoFillSerialNumber(item['Nama Barang']);
       document.getElementById('serialNumber').value = item['Serial Number'] || '';
       document.getElementById('jumlah').value = item['Jumlah'];
 
@@ -1354,6 +1421,7 @@
         toggleKeteranganCustom();
       }
 
+      document.getElementById('peruntukan').value = item['Peruntukan'] || '';
       document.getElementById('existingPhotoUrl').value = item['Foto URL'] || '';
 
       if (item['Foto URL']) {
@@ -1396,6 +1464,9 @@
       document.getElementById('tanggal').valueAsDate = new Date();
       document.getElementById('rowIndex').value = '';
       document.getElementById('existingPhotoUrl').value = '';
+      document.getElementById('peruntukan').value = '';
+      document.getElementById('snQuickSelect').classList.add('hidden');
+      document.getElementById('snAutoBadge').classList.add('hidden');
       compressedBase64 = '';
       toggleNamaBarangInput();
       toggleKeteranganCustom();
